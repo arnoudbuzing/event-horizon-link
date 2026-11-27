@@ -1,0 +1,425 @@
+//! Wolfram LibraryLink entry points for `EventHorizonLink`.
+
+mod kerr;
+mod library_link;
+pub mod physics;
+
+use kerr::{render_kerr_black_hole_image, KerrRenderParams};
+use library_link::*;
+use physics::{
+    compute_black_hole_properties, render_black_hole_image, trace_schwarzschild_geodesic,
+    BackgroundTexture, RenderParams,
+};
+
+#[no_mangle]
+pub extern "C" fn WolframLibrary_getVersion() -> mint {
+    WOLFRAM_LIBRARY_VERSION
+}
+
+#[no_mangle]
+pub extern "C" fn WolframLibrary_initialize(_lib_data: WolframLibraryData) -> errcode_t {
+    LIBRARY_NO_ERROR
+}
+
+#[no_mangle]
+pub extern "C" fn WolframLibrary_uninitialize(_lib_data: WolframLibraryData) {}
+
+/// Returns the library version integer (for quick LibraryLink health checks).
+/// Signature: `{} -> Integer`
+#[no_mangle]
+pub unsafe extern "C" fn eh_library_version(
+    _lib_data: WolframLibraryData,
+    _argc: mint,
+    _args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    res.set_integer(100); // v1.0.0 -> 100
+    LIBRARY_NO_ERROR
+}
+
+/// Computes Kerr/Schwarzschild black hole properties.
+/// Signature: `{Real, Real} -> {Real, 1}`
+/// Returns `{mass, spin, outerHorizon, innerHorizon, equatorialErgosphere,
+///            progradePhotonOrbit, retrogradePhotonOrbit, progradeISCO,
+///            retrogradeISCO, criticalImpactParameter}`.
+#[no_mangle]
+pub unsafe extern "C" fn eh_black_hole_properties(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 2 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+
+    let props = match compute_black_hole_properties(mass, spin_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    let data = [
+        props.mass,
+        props.spin,
+        props.outer_horizon,
+        props.inner_horizon,
+        props.equatorial_ergosphere,
+        props.prograde_photon_orbit,
+        props.retrograde_photon_orbit,
+        props.prograde_isco,
+        props.retrograde_isco,
+        props.critical_impact_parameter,
+    ];
+    let dims = [data.len() as mint];
+
+    match create_real_tensor(lib_data, &dims, &data) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Integrates a 2D equatorial Schwarzschild null geodesic.
+/// Signature: `{Real, Real, Real, Integer, Real} -> {Real, 2}`
+/// Args: `(mass, impactParameter, startX, maxSteps, baseStep)`
+/// Returns an `N x 2` Real tensor of `{x, y}` coordinates.
+#[no_mangle]
+pub unsafe extern "C" fn eh_trace_geodesic(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 5 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let impact_param = (*args.add(1)).get_real();
+    let start_x = (*args.add(2)).get_real();
+    let max_steps = (*args.add(3)).get_integer();
+    let base_step = (*args.add(4)).get_real();
+
+    if !mass.is_finite() || mass <= 0.0 || max_steps <= 0 || !base_step.is_finite() || base_step <= 0.0 {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let pts = trace_schwarzschild_geodesic(
+        mass,
+        impact_param,
+        start_x,
+        max_steps as usize,
+        base_step,
+    );
+    let n_pts = (pts.len() / 2) as mint;
+    let dims = [n_pts, 2];
+
+    match create_real_tensor(lib_data, &dims, &pts) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders a Schwarzschild black hole with a lensed relativistic accretion disk.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real} -> {Real, 3}`
+/// Args: `(width, height, mass, cameraDistance, inclinationDeg, diskInner, diskOuter, fovDeg)`
+/// Returns a `height x width x 3` Real tensor of RGB values in `[0, 1]`.
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_black_hole(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 8 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let camera_distance = (*args.add(3)).get_real();
+    let inclination_deg = (*args.add(4)).get_real();
+    let disk_inner = (*args.add(5)).get_real();
+    let disk_outer = (*args.add(6)).get_real();
+    let fov_deg = (*args.add(7)).get_real();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || camera_distance <= 2.2 * mass
+        || disk_inner <= 2.0 * mass
+        || disk_outer <= disk_inner
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let params = RenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk: true,
+    };
+
+    let buf = render_black_hole_image(&params, None);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders a Schwarzschild black hole with optional accretion disk and equirectangular background skybox.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Integer, {Real, 3}} -> {Real, 3}`
+/// Args: `(width, height, mass, cameraDistance, inclinationDeg, diskInner, diskOuter, fovDeg, showDisk, bgTensor)`
+/// Passing a `1x1x3` `bgTensor` selects the procedural starfield.
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_black_hole_bg(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 10 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let camera_distance = (*args.add(3)).get_real();
+    let inclination_deg = (*args.add(4)).get_real();
+    let disk_inner = (*args.add(5)).get_real();
+    let disk_outer = (*args.add(6)).get_real();
+    let fov_deg = (*args.add(7)).get_real();
+    let show_disk = (*args.add(8)).get_integer() != 0;
+    let bg_tensor = (*args.add(9)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || camera_distance <= 2.2 * mass
+        || disk_inner <= 2.0 * mass
+        || disk_outer <= disk_inner
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (bg_h, bg_w, _bg_c, bg_slice) = match read_real_tensor_3d(lib_data, bg_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let bg_tex = if bg_w > 1 && bg_h > 1 {
+        Some(BackgroundTexture {
+            width: bg_w,
+            height: bg_h,
+            data: bg_slice,
+        })
+    } else {
+        None
+    };
+
+    let params = RenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk,
+    };
+
+    let buf = render_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders a rotating Kerr black hole with a lensed relativistic accretion disk.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real} -> {Real, 3}`
+/// Args: `(width, height, mass, spinDimless, cameraDistance, inclinationDeg, diskInner, diskOuter, fovDeg)`
+/// Returns a `height x width x 3` Real tensor of RGB values in `[0, 1]`.
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_kerr_black_hole(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 9 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let spin_dimless = (*args.add(3)).get_real();
+    let camera_distance = (*args.add(4)).get_real();
+    let inclination_deg = (*args.add(5)).get_real();
+    let disk_inner = (*args.add(6)).get_real();
+    let disk_outer = (*args.add(7)).get_real();
+    let fov_deg = (*args.add(8)).get_real();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || spin_dimless.abs() >= 0.9999
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let props = match compute_black_hole_properties(mass, spin_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    if camera_distance <= props.outer_horizon * 1.2
+        || disk_inner <= props.outer_horizon * 1.02
+        || disk_outer <= disk_inner
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let params = KerrRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        spin_dimless,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk: true,
+    };
+
+    let buf = render_kerr_black_hole_image(&params, None);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders a rotating Kerr black hole with optional accretion disk and equirectangular background skybox.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer, {Real, 3}} -> {Real, 3}`
+/// Args: `(width, height, mass, spinDimless, cameraDistance, inclinationDeg, diskInner, diskOuter, fovDeg, showDisk, bgTensor)`
+/// Passing a `1x1x3` `bgTensor` selects the procedural starfield.
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_kerr_black_hole_bg(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 11 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let spin_dimless = (*args.add(3)).get_real();
+    let camera_distance = (*args.add(4)).get_real();
+    let inclination_deg = (*args.add(5)).get_real();
+    let disk_inner = (*args.add(6)).get_real();
+    let disk_outer = (*args.add(7)).get_real();
+    let fov_deg = (*args.add(8)).get_real();
+    let show_disk = (*args.add(9)).get_integer() != 0;
+    let bg_tensor = (*args.add(10)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || spin_dimless.abs() >= 0.9999
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let props = match compute_black_hole_properties(mass, spin_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    if camera_distance <= props.outer_horizon * 1.2
+        || disk_inner <= props.outer_horizon * 1.02
+        || disk_outer <= disk_inner
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (bg_h, bg_w, _bg_c, bg_slice) = match read_real_tensor_3d(lib_data, bg_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let bg_tex = if bg_w > 1 && bg_h > 1 {
+        Some(BackgroundTexture {
+            width: bg_w,
+            height: bg_h,
+            data: bg_slice,
+        })
+    } else {
+        None
+    };
+
+    let params = KerrRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        spin_dimless,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk,
+    };
+
+    let buf = render_kerr_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}

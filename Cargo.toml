@@ -1,0 +1,15 @@
+[package]
+name = "event_horizon_link"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance Rust LibraryLink engine for black hole geodesic integration and relativistic raytracing in Wolfram Language"
+license = "MIT"
+
+[lib]
+name = "event_horizon_link"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

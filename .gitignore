@@ -1,0 +1,7 @@
+/target/
+/build/
+/EventHorizonLink/build/
+/Licensing/
+mathpass
+.DS_Store
+*.paclet

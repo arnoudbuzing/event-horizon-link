@@ -1,0 +1,360 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[     12432,        351]
+NotebookOptionsPosition[      8805,        265]
+NotebookOutlinePosition[      9514,        288]
+CellTagsIndexPosition[      9471,        285]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["Categorization", "CategorizationSection",
+ CellID->100969,ExpressionUUID->"9c0160c0-4017-40b7-be88-eac1ac987396"],
+
+Cell["Symbol", "Categorization",
+ CellLabel->"Entity Type",
+ CellID->100986,ExpressionUUID->"351a2675-f59e-434b-9ee2-605dc56d1d91"],
+
+Cell["ArnoudBuzing/EventHorizonLink", "Categorization",
+ CellLabel->"Paclet Name",
+ CellID->101003,ExpressionUUID->"869d7071-a262-4a4f-a5ff-48d4af2768e4"],
+
+Cell["ArnoudBuzing`EventHorizonLink`", "Categorization",
+ CellLabel->"Context",
+ CellID->101020,ExpressionUUID->"8ece4ffb-961c-4c78-b951-e2a11818f46e"],
+
+Cell["ArnoudBuzing/EventHorizonLink/ref/TraceNullGeodesic", "Categorization",
+ CellLabel->"URI",
+ CellID->101037,ExpressionUUID->"84a1906b-0d50-461c-b797-7eb30420695c"]
+}, Closed]],
+
+Cell[CellGroupData[{
+
+Cell["TraceNullGeodesic", "ObjectName",
+ CellID->101054,ExpressionUUID->"142f9a53-dad0-4a26-b5da-d27b8a6bf153"],
+
+Cell[TextData[{
+ Cell["   ", "ModInfo",ExpressionUUID->"be35a3bc-d9f5-45fc-8079-1c9fe0b742c6"],
+ Cell[BoxData[
+  RowBox[{"TraceNullGeodesic", "[", 
+   RowBox[{
+    StyleBox["m", "TI"], ",", " ", 
+    StyleBox["b", "TI"]}], "]"}]], "InlineFormula",ExpressionUUID->
+  "55b55391-5f4e-4ede-b5ff-adbb4606725d"],
+ " \[LineSeparator]integrates an equatorial Schwarzschild null geodesic of \
+mass ",
+ Cell[BoxData[
+  StyleBox["m", "TI"]], "InlineFormula",ExpressionUUID->
+  "5804fe6c-957a-4d20-92b0-be24e872c155"],
+ " and impact parameter ",
+ Cell[BoxData[
+  StyleBox["b", "TI"]], "InlineFormula",ExpressionUUID->
+  "1879b62a-be4c-4fec-bf51-32bf57d6a896"],
+ ", returning a list of ",
+ Cell[BoxData[
+  RowBox[{"{", 
+   RowBox[{
+    StyleBox["x", "TI"], ",", " ", 
+    StyleBox["y", "TI"]}], "}"}]], "InlineFormula",ExpressionUUID->
+  "e46332d1-8617-45a4-8ce7-a1be66723291"],
+ " points."
+}], "Usage",
+ CellID->101071,ExpressionUUID->"80cc01d2-e246-4e02-9ab1-4cedecbb7877"],
+
+Cell[CellGroupData[{
+
+Cell["Details and Options", "NotesSection",
+ CellID->101088,ExpressionUUID->"2975f080-55c5-4448-805f-23a4edb84e14"],
+
+Cell["\<\
+Uses an adaptive fourth-order Runge-Kutta integrator in Rust to solve the \
+exact Schwarzschild null geodesic equation in the equatorial plane.\
+\>", "Notes",
+ CellID->100782,ExpressionUUID->"7af52143-d176-4fbe-9d14-eb15b9ccc515"],
+
+Cell[TextData[{
+ "Rays with ",
+ Cell[BoxData[
+  RowBox[{
+   RowBox[{
+    ButtonBox["Abs",
+     BaseStyle->"Link"], "[", 
+    StyleBox["b", "TI"], "]"}], " ", "<", " ", 
+   RowBox[{"3", " ", 
+    RowBox[{
+     ButtonBox["Sqrt",
+      BaseStyle->"Link"], "[", "3", "]"}], " ", 
+    StyleBox["m", "TI"]}]}]], "InlineFormula",ExpressionUUID->
+  "f81ec3e5-4994-4687-b331-6ad44847a845"],
+ " plunge into the event horizon at ",
+ Cell[BoxData[
+  RowBox[{"r", " ", "=", " ", 
+   RowBox[{"2", " ", 
+    StyleBox["m", "TI"]}]}]], "InlineFormula",ExpressionUUID->
+  "faf2f7e0-bee2-4ac8-8331-04fd0ab83fca"],
+ "; rays above the critical impact parameter are deflected and escape."
+}], "Notes",
+ CellID->100799,ExpressionUUID->"16de63e0-a2ff-4230-a7ac-fdca9368299a"],
+
+Cell["The following options can be given:", "Notes",
+ CellID->100816,ExpressionUUID->"3d7e4c11-ab29-474b-b7fd-a7268c4877a9"],
+
+Cell[BoxData[GridBox[{
+   {"", Cell[
+    BoxData["\"\<StartX\>\""], "InlineFormula",ExpressionUUID->
+     "4f7e0454-539f-46ac-a6fa-97b12128bba0"], Cell[BoxData[
+    "30.0"], "InlineFormula",ExpressionUUID->
+     "96814015-ced4-4c3c-87e3-330d0cebe6c0"], Cell[TextData[{
+     "initial horizontal distance ",
+     Cell[BoxData[
+      RowBox[{"-", 
+       StyleBox["x", "TI"]}]], "InlineFormula",ExpressionUUID->
+      "4c5ecae6-2a8b-4d82-bcc8-f7caaa8fed8f"],
+     " where the ray is launched"
+    }], "TableText",ExpressionUUID->"ef7243b1-e933-43e2-8e6f-4765b5770067"]},
+   {"", Cell[
+    BoxData["\"\<MaxSteps\>\""], "InlineFormula",ExpressionUUID->
+     "3b686804-2d22-4d55-82d2-c2cf6d4d1e21"], Cell[BoxData[
+    "2500"], "InlineFormula",ExpressionUUID->
+     "edc2224a-5170-47a4-8512-e3897cdab7db"], Cell[
+    "maximum number of adaptive integration steps", "TableText",
+     ExpressionUUID->"4e93e253-a233-4780-a91e-4b912ff57da4"]},
+   {"", Cell[
+    BoxData["\"\<StepSize\>\""], "InlineFormula",ExpressionUUID->
+     "e8b8a32c-a70b-4a17-a436-52e22d9d9ad2"], Cell[BoxData[
+    "0.2"], "InlineFormula",ExpressionUUID->
+     "cce2e68a-e4c2-4ee9-b01c-77389673f286"], Cell[
+    "base step size scaled adaptively by radial distance", "TableText",
+     ExpressionUUID->"3906622b-ddc3-48d7-897f-eacf65ed5ba6"]}
+  }]], "3ColumnTableMod",
+ GridBoxOptions->{
+ GridBoxBackground->{"Columns" -> {{None}}, "Rows" -> {None, None, None}},
+ GridBoxDividers->{"Rows" -> {True, True, True, True}}},
+ CellID->100833,ExpressionUUID->"f3d8dfdd-cf5f-4441-975d-46f5e92756a4"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Basic Examples", "PrimaryExamplesSection",
+ CellID->101105,ExpressionUUID->"8cb3f3dc-9373-4c05-8b43-78b5c8c721bc"],
+
+Cell[TextData[{
+ "Trace a captured light ray (",
+ Cell[BoxData[
+  RowBox[{
+   StyleBox["b", "TI"], " ", "=", " ", "4.0"}]], "InlineFormula",
+  ExpressionUUID->"4bb0e09e-0e00-4df8-b250-f833cc25dd56"],
+ ") and an escaping lensed ray (",
+ Cell[BoxData[
+  RowBox[{
+   StyleBox["b", "TI"], " ", "=", " ", "7.0"}]], "InlineFormula",
+  ExpressionUUID->"4bf1b6ab-2c87-4fb6-9745-fa7f9bc37c58"],
+ "):"
+}], "ExampleText",
+ CellID->100850,ExpressionUUID->"6027962e-e610-400c-b8f0-985a0ee66360"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Needs", "[", "\"\<ArnoudBuzing`EventHorizonLink`\>\"", 
+  "]"}]], "Input",
+ CellLabel->"In[1]:=",
+ CellID->100867,ExpressionUUID->"0ff9fb71-212a-4876-9e01-9b35515fec83"],
+
+Cell[BoxData["Null"], "Output",
+ CellLabel->"Out[1]=",
+ CellID->100884,ExpressionUUID->"b91a2f1c-1687-4f3b-8a9d-b0c2799fb5b9"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"ptsCaptured", "=", 
+   RowBox[{"TraceNullGeodesic", "[", 
+    RowBox[{"1.`", ",", "4.`"}], "]"}]}], ";", 
+  RowBox[{"Last", "[", "ptsCaptured", "]"}]}]], "Input",
+ CellLabel->"In[2]:=",
+ CellID->100901,ExpressionUUID->"ba18a560-863b-4361-b2e2-f58031b36ae4"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"1.6586188686598407`", ",", "1.0561477935029688`"}], 
+  "}"}]], "Output",
+ CellLabel->"Out[2]=",
+ CellID->100918,ExpressionUUID->"9b7a9f8c-501b-40db-8653-7b04edd4a0a2"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{
+  RowBox[{"ptsEscaped", "=", 
+   RowBox[{"TraceNullGeodesic", "[", 
+    RowBox[{"1.`", ",", "7.`"}], "]"}]}], ";", 
+  RowBox[{"Last", "[", "ptsEscaped", "]"}]}]], "Input",
+ CellLabel->"In[3]:=",
+ CellID->100935,ExpressionUUID->"79ee6dde-c860-4daf-a601-566750095ef7"],
+
+Cell[BoxData[
+ RowBox[{"{", 
+  RowBox[{"21.39416024558856`", ",", 
+   RowBox[{"-", "28.35658666804383`"}]}], "}"}]], "Output",
+ CellLabel->"Out[3]=",
+ CellID->100952,ExpressionUUID->"786f43fd-114e-48ec-b676-a38921c5979d"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["See Also", "SeeAlsoSection",
+ CellID->101122,ExpressionUUID->"3554ecca-b537-4e6f-99eb-00a50d3b1239"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHoleGeodesicPlot",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleGeodesicPlot"]], 
+  "InlineSeeAlsoFunction",ExpressionUUID->
+  "18d6c061-d6db-4fa9-8b26-a1467484b45a"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  ButtonBox["BlackHoleProperties",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleProperties"]], 
+  "InlineSeeAlsoFunction",ExpressionUUID->
+  "9661a39f-27f4-48e5-854c-b6749ec20be0"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  ButtonBox["BlackHoleRender",
+   BaseStyle->"Link",
+   ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleRender"]], 
+  "InlineSeeAlsoFunction",ExpressionUUID->
+  "3ac383d6-78a2-4038-a393-ab2de1ed3d9b"]
+}], "SeeAlso",
+ CellID->101139,ExpressionUUID->"8ca09d86-b86d-48ea-bedf-a5c7d96b0074"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Related Guides", "MoreAboutSection",
+ CellID->101156,ExpressionUUID->"3c7b3f7b-98fd-4ccb-8f00-ed1390fc5deb"],
+
+Cell[TextData[ButtonBox["EventHorizonLink Black Hole Simulation",
+ BaseStyle->"Link",
+ ButtonData->
+  "paclet:ArnoudBuzing/EventHorizonLink/guide/EventHorizonLink"]], "MoreAbout",\
+
+ CellID->101173,ExpressionUUID->"d3462b4b-6156-4304-8fc1-b038f9e11ce1"]
+}, Open  ]]
+},
+Saveable->True,
+TaggingRules-><|
+ "InformationPopup" -> False, 
+  "Metadata" -> <|
+   "context" -> "ArnoudBuzing`EventHorizonLink`", "uri" -> 
+    "ArnoudBuzing/EventHorizonLink/ref/TraceNullGeodesic", "type" -> "Symbol",
+     "title" -> "TraceNullGeodesic", "paclet" -> 
+    "ArnoudBuzing/EventHorizonLink"|>|>,
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
+StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "FunctionPageStylesExt.nb", 
+  CharacterEncoding -> "UTF-8"],
+ExpressionUUID->"29d042e9-3f71-488d-82c1-b70993219741"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[576, 22, 119, 1, 70, "CategorizationSection",ExpressionUUID->"9c0160c0-4017-40b7-be88-eac1ac987396",
+ CellID->100969],
+Cell[698, 25, 131, 2, 70, "Categorization",ExpressionUUID->"351a2675-f59e-434b-9ee2-605dc56d1d91",
+ CellID->100986],
+Cell[832, 29, 154, 2, 70, "Categorization",ExpressionUUID->"869d7071-a262-4a4f-a5ff-48d4af2768e4",
+ CellID->101003],
+Cell[989, 33, 151, 2, 70, "Categorization",ExpressionUUID->"8ece4ffb-961c-4c78-b951-e2a11818f46e",
+ CellID->101020],
+Cell[1143, 37, 168, 2, 70, "Categorization",ExpressionUUID->"84a1906b-0d50-461c-b797-7eb30420695c",
+ CellID->101037]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[1348, 44, 111, 1, 70, "ObjectName",ExpressionUUID->"142f9a53-dad0-4a26-b5da-d27b8a6bf153",
+ CellID->101054],
+Cell[1462, 47, 962, 26, 70, "Usage",ExpressionUUID->"80cc01d2-e246-4e02-9ab1-4cedecbb7877",
+ CellID->101071],
+Cell[CellGroupData[{
+Cell[2449, 77, 115, 1, 70, "NotesSection",ExpressionUUID->"2975f080-55c5-4448-805f-23a4edb84e14",
+ CellID->101088],
+Cell[2567, 80, 240, 4, 70, "Notes",ExpressionUUID->"7af52143-d176-4fbe-9d14-eb15b9ccc515",
+ CellID->100782],
+Cell[2810, 86, 751, 22, 70, "Notes",ExpressionUUID->"16de63e0-a2ff-4230-a7ac-fdca9368299a",
+ CellID->100799],
+Cell[3564, 110, 124, 1, 70, "Notes",ExpressionUUID->"3d7e4c11-ab29-474b-b7fd-a7268c4877a9",
+ CellID->100816],
+Cell[3691, 113, 1553, 31, 70, "3ColumnTableMod",ExpressionUUID->"f3d8dfdd-cf5f-4441-975d-46f5e92756a4",
+ CellID->100833]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[5293, 150, 120, 1, 70, "PrimaryExamplesSection",ExpressionUUID->"8cb3f3dc-9373-4c05-8b43-78b5c8c721bc",
+ CellID->101105],
+Cell[5416, 153, 482, 13, 70, "ExampleText",ExpressionUUID->"6027962e-e610-400c-b8f0-985a0ee66360",
+ CellID->100850],
+Cell[CellGroupData[{
+Cell[5923, 170, 193, 4, 70, "Input",ExpressionUUID->"0ff9fb71-212a-4876-9e01-9b35515fec83",
+ CellID->100867],
+Cell[6119, 176, 126, 2, 70, "Output",ExpressionUUID->"b91a2f1c-1687-4f3b-8a9d-b0c2799fb5b9",
+ CellID->100884]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[6282, 183, 292, 7, 70, "Input",ExpressionUUID->"ba18a560-863b-4361-b2e2-f58031b36ae4",
+ CellID->100901],
+Cell[6577, 192, 207, 5, 70, "Output",ExpressionUUID->"9b7a9f8c-501b-40db-8653-7b04edd4a0a2",
+ CellID->100918]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[6821, 202, 290, 7, 70, "Input",ExpressionUUID->"79ee6dde-c860-4daf-a601-566750095ef7",
+ CellID->100935],
+Cell[7114, 211, 221, 5, 70, "Output",ExpressionUUID->"786f43fd-114e-48ec-b676-a38921c5979d",
+ CellID->100952]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[7384, 222, 106, 1, 70, "SeeAlsoSection",ExpressionUUID->"3554ecca-b537-4e6f-99eb-00a50d3b1239",
+ CellID->101122],
+Cell[7493, 225, 889, 24, 70, "SeeAlso",ExpressionUUID->"8ca09d86-b86d-48ea-bedf-a5c7d96b0074",
+ CellID->101139]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[8419, 254, 114, 1, 70, "MoreAboutSection",ExpressionUUID->"3c7b3f7b-98fd-4ccb-8f00-ed1390fc5deb",
+ CellID->101156],
+Cell[8536, 257, 253, 5, 70, "MoreAbout",ExpressionUUID->"d3462b4b-6156-4304-8fc1-b038f9e11ce1",
+ CellID->101173]
+}, Open  ]]
+}
+]
+*)
+
+(* End of internal cache information *)

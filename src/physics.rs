@@ -1,0 +1,599 @@
+//! Relativistic black hole physics: metric properties, exact Schwarzschild null
+//! geodesic integration (RK4), and parallel gravitational-lensing raytracing.
+
+use std::f64::consts::PI;
+
+#[derive(Copy, Clone, Debug, Default)]
+pub struct Vec3 {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+}
+
+impl Vec3 {
+    #[inline]
+    pub const fn new(x: f64, y: f64, z: f64) -> Self {
+        Self { x, y, z }
+    }
+
+    #[inline]
+    pub fn add(self, o: Self) -> Self {
+        Self::new(self.x + o.x, self.y + o.y, self.z + o.z)
+    }
+
+    #[inline]
+    pub fn sub(self, o: Self) -> Self {
+        Self::new(self.x - o.x, self.y - o.y, self.z - o.z)
+    }
+
+    #[inline]
+    pub fn scale(self, s: f64) -> Self {
+        Self::new(self.x * s, self.y * s, self.z * s)
+    }
+
+    #[inline]
+    pub fn dot(self, o: Self) -> f64 {
+        self.x * o.x + self.y * o.y + self.z * o.z
+    }
+
+    #[inline]
+    pub fn cross(self, o: Self) -> Self {
+        Self::new(
+            self.y * o.z - self.z * o.y,
+            self.z * o.x - self.x * o.z,
+            self.x * o.y - self.y * o.x,
+        )
+    }
+
+    #[inline]
+    pub fn norm_sq(self) -> f64 {
+        self.dot(self)
+    }
+
+    #[inline]
+    pub fn norm(self) -> f64 {
+        self.norm_sq().sqrt()
+    }
+
+    #[inline]
+    pub fn normalize(self) -> Self {
+        let n = self.norm();
+        if n > 0.0 {
+            self.scale(1.0 / n)
+        } else {
+            Self::default()
+        }
+    }
+}
+
+/// Core geometric-unit (G = c = 1) properties of a Kerr (or Schwarzschild when a = 0) black hole.
+#[derive(Copy, Clone, Debug)]
+pub struct BlackHoleProperties {
+    pub mass: f64,
+    pub spin: f64,
+    pub outer_horizon: f64,
+    pub inner_horizon: f64,
+    pub equatorial_ergosphere: f64,
+    pub prograde_photon_orbit: f64,
+    pub retrograde_photon_orbit: f64,
+    pub prograde_isco: f64,
+    pub retrograde_isco: f64,
+    pub critical_impact_parameter: f64,
+}
+
+/// Computes exact Kerr/Schwarzschild characteristic radii in geometric units (G = c = 1).
+/// `spin` is the dimensionless spin parameter `a* = J / M^2` in `[-1, 1]`.
+pub fn compute_black_hole_properties(mass: f64, spin_dimless: f64) -> Result<BlackHoleProperties, &'static str> {
+    if !mass.is_finite() || mass <= 0.0 {
+        return Err("mass must be positive");
+    }
+    if !spin_dimless.is_finite() || spin_dimless.abs() > 1.0 {
+        return Err("dimensionless spin must lie in [-1, 1]");
+    }
+
+    let a_star = spin_dimless.abs();
+    let sqrt_term = (1.0 - a_star * a_star).max(0.0).sqrt();
+    let outer_horizon = mass * (1.0 + sqrt_term);
+    let inner_horizon = mass * (1.0 - sqrt_term);
+    let equatorial_ergosphere = 2.0 * mass;
+
+    // Bardeen-Press-Teukolsky (1972) equatorial photon orbits
+    let prograde_photon_orbit =
+        2.0 * mass * (1.0 + ((2.0 / 3.0) * (-a_star).acos()).cos());
+    let retrograde_photon_orbit =
+        2.0 * mass * (1.0 + ((2.0 / 3.0) * (a_star).acos()).cos());
+
+    // Bardeen-Press-Teukolsky (1972) equatorial ISCO radii
+    let z1 = 1.0
+        + (1.0 - a_star * a_star).cbrt()
+            * ((1.0 + a_star).cbrt() + (1.0 - a_star).cbrt());
+    let z2 = (3.0 * a_star * a_star + z1 * z1).sqrt();
+    let isco_rad = ((3.0 - z1) * (3.0 + z1 + 2.0 * z2)).max(0.0).sqrt();
+    let prograde_isco = mass * (3.0 + z2 - isco_rad);
+    let retrograde_isco = mass * (3.0 + z2 + isco_rad);
+
+    // Schwarzschild shadow critical impact parameter 3*sqrt(3)*M
+    let critical_impact_parameter = 3.0 * 3.0_f64.sqrt() * mass;
+
+    Ok(BlackHoleProperties {
+        mass,
+        spin: spin_dimless * mass,
+        outer_horizon,
+        inner_horizon,
+        equatorial_ergosphere,
+        prograde_photon_orbit,
+        retrograde_photon_orbit,
+        prograde_isco,
+        retrograde_isco,
+        critical_impact_parameter,
+    })
+}
+
+/// Exact Schwarzschild null geodesic acceleration in 3D Cartesian coordinates:
+///   d^2 r / d lambda^2 = -3 * M * h^2 * r / |r|^5
+/// where h^2 = |r x v|^2 is a constant of motion.
+#[inline]
+fn geodesic_accel(pos: Vec3, mass: f64, h_sq: f64) -> Vec3 {
+    let r2 = pos.norm_sq();
+    let r5 = r2 * r2 * r2.sqrt();
+    pos.scale(-3.0 * mass * h_sq / r5)
+}
+
+#[inline]
+fn rk4_step(pos: Vec3, vel: Vec3, mass: f64, h_sq: f64, dt: f64) -> (Vec3, Vec3) {
+    let k1_p = vel;
+    let k1_v = geodesic_accel(pos, mass, h_sq);
+
+    let p2 = pos.add(k1_p.scale(0.5 * dt));
+    let v2 = vel.add(k1_v.scale(0.5 * dt));
+    let k2_p = v2;
+    let k2_v = geodesic_accel(p2, mass, h_sq);
+
+    let p3 = pos.add(k2_p.scale(0.5 * dt));
+    let v3 = vel.add(k2_v.scale(0.5 * dt));
+    let k3_p = v3;
+    let k3_v = geodesic_accel(p3, mass, h_sq);
+
+    let p4 = pos.add(k3_p.scale(dt));
+    let v4 = vel.add(k3_v.scale(dt));
+    let k4_p = v4;
+    let k4_v = geodesic_accel(p4, mass, h_sq);
+
+    let next_pos = pos.add(
+        k1_p.add(k2_p.scale(2.0))
+            .add(k3_p.scale(2.0))
+            .add(k4_p)
+            .scale(dt / 6.0),
+    );
+    let next_vel = vel.add(
+        k1_v.add(k2_v.scale(2.0))
+            .add(k3_v.scale(2.0))
+            .add(k4_v)
+            .scale(dt / 6.0),
+    );
+    (next_pos, next_vel)
+}
+
+/// Integrates a 2D equatorial null geodesic in a Schwarzschild spacetime of mass `mass`.
+/// Ray starts at `(-start_x, impact_param)` moving in the `+x` direction.
+/// Returns a flat Vec of `[x0, y0, x1, y1, ...]` coordinates.
+pub fn trace_schwarzschild_geodesic(
+    mass: f64,
+    impact_param: f64,
+    start_x: f64,
+    max_steps: usize,
+    base_step: f64,
+) -> Vec<f64> {
+    let r_horizon = 2.0 * mass;
+    let r_escape = (start_x * start_x + impact_param * impact_param).sqrt().max(20.0 * mass) * 1.15;
+
+    let mut pos = Vec3::new(-start_x.abs(), impact_param, 0.0);
+    let mut vel = Vec3::new(1.0, 0.0, 0.0);
+    let h_sq = pos.cross(vel).norm_sq();
+
+    let mut points = Vec::with_capacity((max_steps.min(4096) + 1) * 2);
+    points.push(pos.x);
+    points.push(pos.y);
+
+    for _ in 0..max_steps {
+        let r = pos.norm();
+        if r <= r_horizon * 1.01 {
+            break;
+        }
+        if r > r_escape && pos.dot(vel) > 0.0 {
+            break;
+        }
+        // Adaptive step size: smaller near the photon sphere/horizon, larger far away
+        let dt = base_step * (r / (6.0 * mass)).clamp(0.08, 3.0);
+        let (next_pos, next_vel) = rk4_step(pos, vel, mass, h_sq, dt);
+        pos = next_pos;
+        vel = next_vel;
+        points.push(pos.x);
+        points.push(pos.y);
+    }
+
+    points
+}
+
+/// Simple deterministic hash for procedural background stars.
+#[inline]
+fn hash_u64(mut x: u64) -> u64 {
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xff51afd7ed558ccd);
+    x ^= x >> 33;
+    x = x.wrapping_mul(0xc4ceb9fe1a85ec53);
+    x ^= x >> 33;
+    x
+}
+
+/// Evaluates a subtle procedural deep-space starfield for an escaped ray direction.
+fn sample_starfield(dir: Vec3) -> [f64; 3] {
+    let d = dir.normalize();
+    let theta = d.y.clamp(-1.0, 1.0).acos(); // [0, pi]
+    let phi = d.z.atan2(d.x) + PI; // [0, 2pi]
+
+    // Subtle galactic dust band
+    let band = (-((d.y * 0.85 + d.x * 0.35).powi(2)) * 18.0).exp();
+    let mut r = 0.008 + 0.016 * band;
+    let mut g = 0.010 + 0.020 * band;
+    let mut b = 0.018 + 0.036 * band;
+
+    // Grid-based crisp stars
+    let n_theta = 180.0;
+    let n_phi = 360.0;
+    let it = (theta / PI * n_theta).floor() as i64;
+    let ip = (phi / (2.0 * PI) * n_phi).floor() as i64;
+    let ft = (theta / PI * n_theta) - it as f64 - 0.5;
+    let fp = (phi / (2.0 * PI) * n_phi) - ip as f64 - 0.5;
+
+    let h = hash_u64(((it as u64).wrapping_mul(73856093)) ^ ((ip as u64).wrapping_mul(19349663)));
+    if (h & 0xFF) < 6 {
+        let jx = (((h >> 8) & 0xFF) as f64 / 255.0 - 0.5) * 0.6;
+        let jy = (((h >> 16) & 0xFF) as f64 / 255.0 - 0.5) * 0.6;
+        let dist2 = (ft - jx).powi(2) + (fp - jy).powi(2);
+        let intensity = (-dist2 * 45.0).exp() * (0.45 + 0.55 * (((h >> 24) & 0xFF) as f64 / 255.0));
+        let tint = ((h >> 32) & 0xFF) as f64 / 255.0;
+        r += intensity * (0.85 + 0.15 * tint);
+        g += intensity * 0.92;
+        b += intensity * (1.0 - 0.2 * tint);
+    }
+
+    [r, g, b]
+}
+
+/// Maps relativistic disk temperature / Doppler-boosted intensity to warm blackbody RGB.
+fn blackbody_rgb(temp_norm: f64, brightness: f64) -> [f64; 3] {
+    let t = temp_norm.clamp(0.0, 1.5);
+    // Warm orange-red at low T -> golden-white -> blue-white at high T
+    let r = (1.15 * t.powf(0.55)).clamp(0.0, 1.3);
+    let g = (0.95 * t.powf(1.15)).clamp(0.0, 1.2);
+    let b = (0.85 * t.powf(2.10)).clamp(0.0, 1.15);
+    [r * brightness, g * brightness, b * brightness]
+}
+
+/// ACES-inspired filmic tone mapping from HDR linear RGB to display `[0, 1]`.
+#[inline]
+fn tonemap(x: f64) -> f64 {
+    let a = 2.51;
+    let b = 0.03;
+    let c = 2.43;
+    let d = 0.59;
+    let e = 0.14;
+    let v = (x * (a * x + b)) / (x * (c * x + d) + e);
+    v.clamp(0.0, 1.0).powf(1.0 / 2.2)
+}
+
+/// Optional equirectangular RGB background skybox (`height x width x 3` row-major, `[0, 1]`).
+#[derive(Copy, Clone)]
+pub struct BackgroundTexture<'a> {
+    pub width: usize,
+    pub height: usize,
+    pub data: &'a [f64],
+}
+
+impl<'a> BackgroundTexture<'a> {
+    /// Bilinearly samples the equirectangular skybox at spherical coordinates
+    /// `theta` in `[0, pi]` (0 = north pole, pi = south pole) and `phi` in radians,
+    /// where `phi = pi` maps to horizontal center `u = 0.5`.
+    /// Converts sRGB `[0, 1]` to linear HDR space so ACES tonemapping preserves colors.
+    pub fn sample_equirectangular(&self, theta: f64, phi: f64) -> [f64; 3] {
+        let u = (phi / (2.0 * PI)).rem_euclid(1.0);
+        let v = (theta / PI).clamp(0.0, 1.0);
+
+        let fx = u * (self.width as f64) - 0.5;
+        let fy = v * ((self.height.saturating_sub(1)) as f64);
+
+        let x0 = fx.floor() as isize;
+        let y0 = fy.floor() as isize;
+        let tx = fx - x0 as f64;
+        let ty = fy - y0 as f64;
+
+        let w = self.width as isize;
+        let h = self.height as isize;
+        let ix0 = x0.rem_euclid(w) as usize;
+        let ix1 = (x0 + 1).rem_euclid(w) as usize;
+        let iy0 = y0.clamp(0, h - 1) as usize;
+        let iy1 = (y0 + 1).clamp(0, h - 1) as usize;
+
+        let p00 = (iy0 * self.width + ix0) * 3;
+        let p10 = (iy0 * self.width + ix1) * 3;
+        let p01 = (iy1 * self.width + ix0) * 3;
+        let p11 = (iy1 * self.width + ix1) * 3;
+
+        let w00 = (1.0 - tx) * (1.0 - ty);
+        let w10 = tx * (1.0 - ty);
+        let w01 = (1.0 - tx) * ty;
+        let w11 = tx * ty;
+
+        let mut out = [0.0_f64; 3];
+        for c in 0..3 {
+            let srgb = (w00 * self.data[p00 + c]
+                + w10 * self.data[p10 + c]
+                + w01 * self.data[p01 + c]
+                + w11 * self.data[p11 + c])
+                .clamp(0.0, 1.0);
+            // Convert sRGB to linear light for compositing + ACES tonemapping
+            out[c] = srgb.powf(2.2) * 1.15;
+        }
+        out
+    }
+}
+
+/// Parameters for the Schwarzschild black hole raytracer.
+#[derive(Copy, Clone, Debug)]
+pub struct RenderParams {
+    pub width: usize,
+    pub height: usize,
+    pub mass: f64,
+    pub camera_distance: f64,
+    pub inclination_deg: f64,
+    pub disk_inner: f64,
+    pub disk_outer: f64,
+    pub fov_deg: f64,
+    pub show_disk: bool,
+}
+
+/// Traces a single camera ray and returns tone-mapped `[R, G, B]` in `[0, 1]`.
+fn trace_pixel_ray(
+    cam_pos: Vec3,
+    ray_dir: Vec3,
+    p: &RenderParams,
+    bg_tex: Option<BackgroundTexture<'_>>,
+) -> [f64; 3] {
+    let mass = p.mass;
+    let r_horizon = 2.0 * mass;
+    let r_escape = p.camera_distance.max(p.disk_outer) * 2.4;
+
+    let mut pos = cam_pos;
+    let mut vel = ray_dir.normalize();
+    let h_sq = pos.cross(vel).norm_sq();
+
+    let mut accum = [0.0_f64; 3];
+    let mut transmittance = 1.0_f64;
+    let mut captured = false;
+
+    let max_steps = 420;
+    for _ in 0..max_steps {
+        let r = pos.norm();
+        if r <= r_horizon * 1.015 {
+            captured = true;
+            break;
+        }
+        if r > r_escape && pos.dot(vel) > 0.0 {
+            break;
+        }
+
+        // Adaptive step size: tight near the photon sphere (3M) and disk plane
+        let near_plane = if p.show_disk {
+            (pos.y.abs() / (1.5 * mass)).clamp(0.35, 1.0)
+        } else {
+            1.0
+        };
+        let dt = (0.075 * r * near_plane).clamp(0.04 * mass, 1.2 * mass);
+
+        let (next_pos, next_vel) = rk4_step(pos, vel, mass, h_sq, dt);
+
+        // Check equatorial plane (y = 0) crossing for thin accretion disk
+        if p.show_disk && ((pos.y > 0.0 && next_pos.y <= 0.0) || (pos.y < 0.0 && next_pos.y >= 0.0)) {
+            let frac = pos.y.abs() / (pos.y.abs() + next_pos.y.abs() + 1e-12);
+            let hit = pos.add(next_pos.sub(pos).scale(frac));
+            let r_hit = (hit.x * hit.x + hit.z * hit.z).sqrt();
+
+            if r_hit >= p.disk_inner && r_hit <= p.disk_outer {
+                let u = (r_hit - p.disk_inner) / (p.disk_outer - p.disk_inner);
+                // Smooth inner/outer edge envelope + radial falloff
+                let inner_fade = (u * 14.0).clamp(0.0, 1.0);
+                let outer_fade = ((1.0 - u) * 3.0).clamp(0.0, 1.0);
+                let radial = inner_fade * outer_fade * (p.disk_inner / r_hit).powf(1.65);
+
+                // Subtle Keplerian spiral filaments
+                let phi = hit.z.atan2(hit.x);
+                let rings = 0.78
+                    + 0.14 * (r_hit * 2.6 + phi * 2.0).sin()
+                    + 0.08 * (r_hit * 5.8 - phi * 3.0).cos();
+
+                // Relativistic Doppler beaming (prograde Keplerian orbit in x-z plane)
+                let v_orb = (mass / r_hit).sqrt().min(0.65);
+                let tangent = Vec3::new(-hit.z / r_hit, 0.0, hit.x / r_hit);
+                // Ray travels from camera to disk; approaching material moves opposite to ray_dir
+                let cos_alpha = -vel.normalize().dot(tangent);
+                let gamma = (1.0 - v_orb * v_orb).max(0.1).sqrt().recip();
+                let doppler = (gamma * (1.0 - v_orb * cos_alpha)).recip();
+                let grav_redshift = (1.0 - r_horizon / r_hit).max(0.05).sqrt();
+                let g_factor = (doppler * grav_redshift).clamp(0.25, 2.6);
+
+                let brightness = radial * rings * g_factor.powf(2.6) * 1.45;
+                let temp_norm = (0.45 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
+                let rgb = blackbody_rgb(temp_norm, brightness);
+
+                let alpha = (0.82 * inner_fade * outer_fade).clamp(0.0, 0.92);
+                accum[0] += transmittance * rgb[0];
+                accum[1] += transmittance * rgb[1];
+                accum[2] += transmittance * rgb[2];
+                transmittance *= 1.0 - alpha * 0.65;
+                if transmittance < 0.02 {
+                    break;
+                }
+            }
+        }
+
+        pos = next_pos;
+        vel = next_vel;
+    }
+
+    if !captured && transmittance > 0.02 {
+        let bg = match bg_tex {
+            Some(tex) => {
+                let d = vel.normalize();
+                let theta = d.y.clamp(-1.0, 1.0).acos();
+                // Map -z (straight behind black hole) to phi = pi (horizontal center u = 0.5)
+                let phi = PI + d.x.atan2(-d.z);
+                tex.sample_equirectangular(theta, phi)
+            }
+            None => sample_starfield(vel),
+        };
+        accum[0] += transmittance * bg[0];
+        accum[1] += transmittance * bg[1];
+        accum[2] += transmittance * bg[2];
+    }
+
+    [tonemap(accum[0]), tonemap(accum[1]), tonemap(accum[2])]
+}
+
+/// Renders a Schwarzschild black hole with a lensed relativistic accretion disk
+/// and optional equirectangular background skybox.
+/// Returns a flat `height * width * 3` RGB f64 buffer in row-major order (top to bottom).
+pub fn render_black_hole_image(p: &RenderParams, bg_tex: Option<BackgroundTexture<'_>>) -> Vec<f64> {
+    let w = p.width;
+    let h = p.height;
+    let mut buf = vec![0.0_f64; w * h * 3];
+
+    let inc = p.inclination_deg.to_radians();
+    let cam_pos = Vec3::new(0.0, p.camera_distance * inc.sin(), p.camera_distance * inc.cos());
+    let forward = cam_pos.scale(-1.0).normalize();
+    let world_up = Vec3::new(0.0, 1.0, 0.0);
+    let right = forward.cross(world_up).normalize();
+    let up = right.cross(forward).normalize();
+
+    let aspect = w as f64 / h as f64;
+    let tan_half_fov = (0.5 * p.fov_deg.to_radians()).tan();
+
+    let n_threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .min(h.max(1));
+    let rows_per_chunk = (h + n_threads - 1) / n_threads;
+
+    std::thread::scope(|scope| {
+        for (chunk_idx, chunk) in buf.chunks_mut(rows_per_chunk * w * 3).enumerate() {
+            let y_start = chunk_idx * rows_per_chunk;
+            scope.spawn(move || {
+                let chunk_rows = chunk.len() / (w * 3);
+                for local_y in 0..chunk_rows {
+                    let y = y_start + local_y;
+                    let ndc_y = 1.0 - 2.0 * (y as f64 + 0.5) / h as f64;
+                    let py = ndc_y * tan_half_fov;
+                    for x in 0..w {
+                        let ndc_x = 2.0 * (x as f64 + 0.5) / w as f64 - 1.0;
+                        let px = ndc_x * aspect * tan_half_fov;
+                        let ray_dir = forward
+                            .add(right.scale(px))
+                            .add(up.scale(py))
+                            .normalize();
+                        let rgb = trace_pixel_ray(cam_pos, ray_dir, p, bg_tex);
+                        let off = (local_y * w + x) * 3;
+                        chunk[off] = rgb[0];
+                        chunk[off + 1] = rgb[1];
+                        chunk[off + 2] = rgb[2];
+                    }
+                }
+            });
+        }
+    });
+
+    buf
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn schwarzschild_properties_exact() {
+        let props = compute_black_hole_properties(1.0, 0.0).unwrap();
+        assert!((props.outer_horizon - 2.0).abs() < 1e-12);
+        assert!((props.inner_horizon - 0.0).abs() < 1e-12);
+        assert!((props.prograde_photon_orbit - 3.0).abs() < 1e-12);
+        assert!((props.prograde_isco - 6.0).abs() < 1e-12);
+        assert!((props.critical_impact_parameter - 3.0 * 3.0_f64.sqrt()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn extremal_kerr_properties_exact() {
+        let props = compute_black_hole_properties(1.0, 1.0).unwrap();
+        assert!((props.outer_horizon - 1.0).abs() < 1e-12);
+        assert!((props.prograde_photon_orbit - 1.0).abs() < 1e-6);
+        assert!((props.prograde_isco - 1.0).abs() < 1e-6);
+        assert!((props.retrograde_isco - 9.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn geodesic_capture_vs_escape() {
+        // b = 4.0 < 3*sqrt(3) ~ 5.196 -> captured at r ~ 2M
+        let captured = trace_schwarzschild_geodesic(1.0, 4.0, 30.0, 2000, 0.2);
+        let n = captured.len();
+        let r_end = (captured[n - 2].powi(2) + captured[n - 1].powi(2)).sqrt();
+        assert!(r_end < 2.2, "expected capture, got r_end={}", r_end);
+
+        // b = 8.0 > 3*sqrt(3) -> escapes with negative y deflection
+        let escaped = trace_schwarzschild_geodesic(1.0, 8.0, 30.0, 2000, 0.2);
+        let m = escaped.len();
+        let r_end_esc = (escaped[m - 2].powi(2) + escaped[m - 1].powi(2)).sqrt();
+        assert!(r_end_esc > 25.0, "expected escape, got r_end={}", r_end_esc);
+    }
+
+    #[test]
+    fn render_small_image_valid_rgb() {
+        let params = RenderParams {
+            width: 32,
+            height: 24,
+            mass: 1.0,
+            camera_distance: 18.0,
+            inclination_deg: 14.0,
+            disk_inner: 6.0,
+            disk_outer: 16.0,
+            fov_deg: 45.0,
+            show_disk: true,
+        };
+        let buf = render_black_hole_image(&params, None);
+        assert_eq!(buf.len(), 32 * 24 * 3);
+        assert!(buf.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    }
+
+    #[test]
+    fn background_texture_sampling_works() {
+        let tex_data = vec![0.2, 0.5, 0.9].repeat(16 * 8);
+        let tex = BackgroundTexture {
+            width: 16,
+            height: 8,
+            data: &tex_data,
+        };
+        let params = RenderParams {
+            width: 24,
+            height: 16,
+            mass: 1.0,
+            camera_distance: 18.0,
+            inclination_deg: 0.0,
+            disk_inner: 6.0,
+            disk_outer: 16.0,
+            fov_deg: 45.0,
+            show_disk: false,
+        };
+        let buf = render_black_hole_image(&params, Some(tex));
+        assert_eq!(buf.len(), 24 * 16 * 3);
+        // Corner pixel should reflect blue-dominant skybox, center pixel should be black shadow
+        assert!(buf[2] > buf[0], "expected blue > red on corner pixel");
+        let center = (8 * 24 + 12) * 3;
+        assert!(buf[center] < 1e-6 && buf[center + 1] < 1e-6 && buf[center + 2] < 1e-6);
+    }
+}
