@@ -56,7 +56,7 @@ subRes = UsingFrontEnd[
             "PacletFile" -> File[builtArchive],
             "PacletDirectory" -> File[FileNameJoin[{buildDir, "ArnoudBuzing__EventHorizonLink"}]],
             "HeroImage" -> heroImg,
-            "Keywords" -> {"black hole", "general relativity", "Kerr metric", "Schwarzschild", "gravitational lensing", "raytracing", "Rust LibraryLink"}
+            "Keywords" -> {"black hole", "general relativity", "Kerr metric", "Schwarzschild", "gravitational lensing", "accretion disk", "event horizon"}
           |>
         ];
       ];

@@ -3,7 +3,7 @@
 BeginPackage["ArnoudBuzing`EventHorizonLink`"];
 
 EventHorizonLibraryVersion::usage =
-  "EventHorizonLibraryVersion[] returns the version integer reported by the native Rust EventHorizonLink library.";
+  "EventHorizonLibraryVersion[] returns the version integer of the loaded EventHorizonLink simulation engine.";
 
 BlackHoleProperties::usage =
   "BlackHoleProperties[mass] returns an Association of characteristic Schwarzschild radii in geometric units (G = c = 1).\n" <>
@@ -17,7 +17,7 @@ BlackHoleGeodesicPlot::usage =
   "BlackHoleGeodesicPlot[mass, impactParameters] plots null geodesics for the specified list of impact parameters.";
 
 BlackHoleRender::usage =
-  "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild or rotating Kerr black hole with a glowing Doppler-beamed accretion disk using the Rust engine. Use \"Spin\" -> a* (in (-1, 1)) for Kerr spacetime.";
+  "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild or rotating Kerr black hole with a glowing Doppler-beamed accretion disk. Use \"Spin\" -> a* (in (-1, 1)) for Kerr spacetime.";
 
 Begin["`Private`"];
 
@@ -101,7 +101,7 @@ $libRenderKerrBlackHoleBgFn := $libRenderKerrBlackHoleBgFn =
     $Failed
   ];
 
-EventHorizonLibraryVersion::nolib = "Native Rust library libevent_horizon_link could not be found for `1`. Run scripts/build_rust.sh first.";
+EventHorizonLibraryVersion::nolib = "The native EventHorizonLink simulation library could not be found for `1`.";
 
 EventHorizonLibraryVersion[] := Module[{fn = $libVersionFn},
   If[fn === $Failed,
@@ -218,7 +218,7 @@ BlackHoleGeodesicPlot[mass_?NumericQ, impactParameters_List, opts : OptionsPatte
       Frame -> True,
       FrameStyle -> Directive[GrayLevel[0.65], 11],
       FrameLabel -> {"x / M", "y / M"},
-      PlotLabel -> Style["Schwarzschild Null Geodesics (Rust RK4)", White, 13, Bold]
+      PlotLabel -> Style["Schwarzschild Null Geodesics", White, 13, Bold]
     ]
   ];
 

@@ -1,11 +1,11 @@
 PacletObject[
   <|
     "Name" -> "ArnoudBuzing/EventHorizonLink",
-    "Description" -> "Rust-powered LibraryLink engine for black hole geodesic integration and relativistic raytracing",
+    "Description" -> "Simulate and visualize Schwarzschild and rotating Kerr black holes, null geodesics, and relativistic gravitational lensing",
     "Creator" -> "Arnoud Buzing",
     "License" -> "MIT",
     "PublisherID" -> "ArnoudBuzing",
-    "Version" -> "1.0.5",
+    "Version" -> "1.0.8",
     "WolframVersion" -> "14.3+",
     "PrimaryContext" -> "ArnoudBuzing`EventHorizonLink`",
     "Extensions" -> {

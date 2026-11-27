@@ -250,19 +250,20 @@ buildSymbolNotebook[<|
   "Usage" -> {
     {
       RowBox[{"EventHorizonLibraryVersion", "[", "]"}],
-      "returns the version integer reported by the native Rust LibraryLink engine."
+      "returns the version integer of the loaded EventHorizonLink simulation engine."
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Returns an integer encoding the native Rust library version (for example, ", inline["100"], " for version 1.0.0)."}],
-    makeNoteCell[{"If the native library cannot be located for the current ", inline[sysLink["$SystemID"]], ", a message is issued and ", inline[sysLink["$Failed"]], " is returned."}]
+    makeNoteCell[{"Returns an integer encoding the compiled simulation engine version (for example, ", inline["100"], " for version 1.0.0)."}],
+    makeNoteCell[{"Use ", inline[pacLink["EventHorizonLibraryVersion"]], " in the Wolfram Language to verify that the compiled numerical backend is loaded and ready for interactive simulations."}],
+    makeNoteCell[{"If the compiled library is not available for the current ", inline[sysLink["$SystemID"]], ", a message is issued and ", inline[sysLink["$Failed"]], " is returned."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Load the paclet and verify that the native Rust library is active:"}},
+      {"Text", {"Load the paclet and verify that the simulation engine is active:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "EventHorizonLibraryVersion[]"}
     }],
-  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender", "TraceNullGeodesic", "sys:LibraryFunctionLoad"}
+  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender", "TraceNullGeodesic", "BlackHoleGeodesicPlot"}
 |>];
 
 (* 2. BlackHoleProperties *)
@@ -279,16 +280,18 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"All quantities are computed in geometric units (", inline[RowBox[{"G", " ", "=", " ", RowBox[{"c", " ", "=", " ", "1"}]}]], ") inside the Rust engine."}],
-    makeNoteCell[{"The returned ", inline[sysLink["Association"]], " includes outer and inner horizon radii, equatorial ergosphere radius, prograde and retrograde photon orbits, prograde and retrograde innermost stable circular orbits, and the critical impact parameter."}],
-    makeNoteCell[{"For a non-rotating Schwarzschild black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "0"}]], "), the outer horizon is ", inline[RowBox[{"2", " ", ti["m"]}]], ", the photon sphere is ", inline[RowBox[{"3", " ", ti["m"]}]], ", and the innermost stable circular orbit is ", inline[RowBox[{"6", " ", ti["m"]}]], "."}]
+    makeNoteCell[{"All quantities are expressed in geometric units (", inline[RowBox[{"G", " ", "=", " ", RowBox[{"c", " ", "=", " ", "1"}]}]], "), where mass and distance share the same units and ", inline[ti["m"]], " sets the gravitational length scale."}],
+    makeNoteCell[{"In general relativity, an uncharged black hole is completely characterized by its mass ", inline[ti["m"]], " and dimensionless angular momentum ", inline[RowBox[{ti["a"], " ", "=", " ", RowBox[{"J", "/", SuperscriptBox[ti["m"], "2"]}]}]], "."}],
+    makeNoteCell[{"For a non-rotating Schwarzschild black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "0"}]], "), the event horizon lies at ", inline[RowBox[{"2", " ", ti["m"]}]], ", the unstable photon sphere lies at ", inline[RowBox[{"3", " ", ti["m"]}]], ", and the innermost stable circular orbit for matter lies at ", inline[RowBox[{"6", " ", ti["m"]}]], "."}],
+    makeNoteCell[{"As spin increases toward the extremal Kerr limit (", inline[RowBox[{ti["a"], " ", "->", " ", "1"}]], "), frame dragging pulls the outer horizon inward toward ", inline[ti["m"]], " and allows prograde accretion disks to orbit much closer to the black hole, while pushing retrograde orbits outward toward ", inline[RowBox[{"9", " ", ti["m"]}]], "."}],
+    makeNoteCell[{"Because ", inline[pacLink["BlackHoleProperties"]], " returns a standard Wolfram Language ", inline[sysLink["Association"]], ", you can immediately sweep across spin values with ", inline[sysLink["Table"]], " or plot horizon and orbit radii with ", inline[sysLink["Plot"]], "."}]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Compute characteristic radii for a unit-mass Schwarzschild black hole:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "BlackHoleProperties[1.0]"},
       {"Delimiter"},
-      {"Text", {"Compare with a rapidly spinning Kerr black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], "):"}},
+      {"Text", {"Compare with a rapidly spinning Kerr black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], "), where the prograde innermost stable circular orbit shrinks from 6M to 1.61M:"}},
       {"Code", "BlackHoleProperties[1.0, 0.98]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "TraceNullGeodesic", "BlackHoleGeodesicPlot", "EventHorizonLibraryVersion"}
@@ -304,17 +307,19 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Uses an adaptive fourth-order Runge-Kutta integrator in Rust to solve the exact Schwarzschild null geodesic equation in the equatorial plane."}],
-    makeNoteCell[{"Rays with ", inline[RowBox[{RowBox[{sysLink["Abs"], "[", ti["b"], "]"}], " ", "<", " ", RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]}]], " plunge into the event horizon at ", inline[RowBox[{"r", " ", "=", " ", RowBox[{"2", " ", ti["m"]}]}]], "; rays above the critical impact parameter are deflected and escape."}],
+    makeNoteCell[{"In general relativity, light rays follow null geodesics through curved spacetime rather than straight lines. Near a spherical mass ", inline[ti["m"]], ", spacetime curvature bends passing rays inward toward the black hole."}],
+    makeNoteCell[{"The fate of an incoming light ray depends on its impact parameter ", inline[ti["b"]], " relative to the critical capture threshold ", inline[RowBox[{SubscriptBox[ti["b"], "c"], " ", "=", " ", RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]}]], " (approximately ", inline[RowBox[{"5.196", " ", ti["m"]}]], "): rays with ", inline[RowBox[{RowBox[{sysLink["Abs"], "[", ti["b"], "]"}], " ", "<", " ", SubscriptBox[ti["b"], "c"]}]], " cross the event horizon at ", inline[RowBox[{"r", " ", "=", " ", RowBox[{"2", " ", ti["m"]}]}]], "."}],
+    makeNoteCell[{"Rays with ", inline[RowBox[{RowBox[{sysLink["Abs"], "[", ti["b"], "]"}], " ", ">", " ", SubscriptBox[ti["b"], "c"]}]], " are deflected and escape; rays grazing just above ", inline[SubscriptBox[ti["b"], "c"]], " can loop around the unstable photon sphere at ", inline[RowBox[{"r", " ", "=", " ", RowBox[{"3", " ", ti["m"]}]}]], " before escaping."}],
+    makeNoteCell[{"Returning raw ", inline[RowBox[{"{", RowBox[{ti["x"], ",", " ", ti["y"]}], "}"}]], " coordinate lists makes it easy to measure deflection angles, compare against Einstein's weak-field approximation ", inline[RowBox[{"4", " ", ti["m"], "/", ti["b"]}]], ", or build custom visualizations in the Wolfram Language."}],
     makeNoteCell[{"The following options can be given:"}],
     makeOptionTable[{
-      {"\"StartX\"", "30.0", {"initial horizontal distance ", inline[RowBox[{"-", ti["x"]}]], " where the ray is launched"}},
+      {"\"StartX\"", "30.0", {"initial horizontal distance ", inline[RowBox[{"-", ti["x"]}]], " where the incoming ray begins"}},
       {"\"MaxSteps\"", "2500", "maximum number of adaptive integration steps"},
       {"\"StepSize\"", "0.2", "base step size scaled adaptively by radial distance"}
     }]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Trace a captured light ray (", inline[RowBox[{ti["b"], " ", "=", " ", "4.0"}]], ") and an escaping lensed ray (", inline[RowBox[{ti["b"], " ", "=", " ", "7.0"}]], "):"}},
+      {"Text", {"Trace a captured light ray (", inline[RowBox[{ti["b"], " ", "=", " ", "4.0"}]], ") that plunges to the event horizon and an escaping lensed ray (", inline[RowBox[{ti["b"], " ", "=", " ", "7.0"}]], "):"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "ptsCaptured = TraceNullGeodesic[1.0, 4.0]; Last[ptsCaptured]"},
       {"Code", "ptsEscaped = TraceNullGeodesic[1.0, 7.0]; Last[ptsEscaped]"}
@@ -340,12 +345,13 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Captured rays below the critical impact parameter are drawn in orange; deflected escaping rays are drawn in cyan."}],
-    makeNoteCell[{"The plot overlays the event horizon disk, the dashed photon sphere circle, and the dotted innermost stable circular orbit circle."}],
+    makeNoteCell[{"Visualizes how parallel incoming light rays experience progressively stronger gravitational deflection as their impact parameter approaches the critical capture radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]], "."}],
+    makeNoteCell[{"Captured rays below the critical impact parameter are drawn in orange; deflected escaping rays are drawn in cyan, including strongly bent rays that swing around the photon sphere."}],
+    makeNoteCell[{"The diagram overlays the black event horizon disk (", inline[RowBox[{"2", " ", ti["m"]}]], "), the dashed photon sphere circle (", inline[RowBox[{"3", " ", ti["m"]}]], "), and the dotted innermost stable circular orbit circle (", inline[RowBox[{"6", " ", ti["m"]}]], ")."}],
     makeNoteCell[{"Accepts all options of ", inline[pacLink["TraceNullGeodesic"]], " together with ", inline[sysLink["ImageSize"]], ", ", inline[sysLink["PlotRange"]], ", and ", inline[sysLink["Background"]], "."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Visualize a bundle of Schwarzschild null geodesics:"}},
+      {"Text", {"Visualize a bundle of Schwarzschild null geodesics bending around the event horizon and photon sphere:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "BlackHoleGeodesicPlot[1.0, ImageSize -> 420]"}
     }],
@@ -366,14 +372,16 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Raytracing runs in parallel across CPU cores in the native Rust engine using Mino-time Hamiltonian integration for Kerr spacetime and exact Cartesian geodesic integration for Schwarzschild spacetime."}],
-    makeNoteCell[{"Includes gravitational lensing, secondary photon-ring emission, relativistic Doppler beaming, gravitational redshift, and a procedural background starfield."}],
+    makeNoteCell[{"Traces light rays backward from a virtual observer through curved Schwarzschild or rotating Kerr spacetime to show how gravity distorts the appearance of an accretion disk and distant starfield."}],
+    makeNoteCell[{"Gravitational lensing bends light from the far side of the accretion disk over and under the black hole shadow, creating the iconic halo appearance and a crisp secondary photon ring around the shadow edge."}],
+    makeNoteCell[{"Relativistic Doppler beaming brightens and blueshifts gas orbiting toward the observer while dimming and redshifting gas moving away; for rapidly spinning Kerr black holes, frame dragging shifts the shadow sideways and flattens its prograde edge into a characteristic D shape."}],
+    makeNoteCell[{"Returns a native Wolfram Language ", inline[sysLink["Image"]], ", making it straightforward to explore spin, inclination, or custom skyboxes interactively with ", inline[sysLink["Manipulate"]], ", ", inline[sysLink["Table"]], ", or Wolfram image-processing functions."}],
     makeNoteCell[{"The following options can be given:"}],
     makeOptionTable[{
       {sysLink["ImageSize"], RowBox[{"{", RowBox[{"640", ",", " ", "360"}], "}"}], "output image resolution in pixels"},
       {"\"Mass\"", "1.0", "black hole mass in geometric units"},
       {"\"Spin\"", "0.0", {"dimensionless Kerr spin parameter in ", inline[RowBox[{"(", RowBox[{"-1", ",", " ", "1"}], ")"}]]}},
-      {"\"Metric\"", sysLink["Automatic"], {"spacetime solver (", inline["\"Kerr\""], " or ", inline["\"Schwarzschild\""], ")"}},
+      {"\"Metric\"", sysLink["Automatic"], {"spacetime geometry (", inline["\"Kerr\""], " or ", inline["\"Schwarzschild\""], ")"}},
       {"\"CameraDistance\"", "18.0", "observer Boyer-Lindquist radial coordinate"},
       {"\"Inclination\"", "14.0", "observer elevation angle above the equatorial plane in degrees"},
       {"\"DiskInnerRadius\"", sysLink["Automatic"], "inner accretion disk radius (defaults to the spin-dependent innermost stable circular orbit)"},
@@ -384,11 +392,11 @@ buildSymbolNotebook[<|
     }]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Render a non-rotating Schwarzschild black hole:"}},
+      {"Text", {"Render a non-rotating Schwarzschild black hole with a lensed accretion disk:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "BlackHoleRender[ImageSize -> {320, 180}]"},
       {"Delimiter"},
-      {"Text", {"Render a rapidly rotating Kerr black hole showing the flattened D-shaped shadow and Doppler beaming:"}},
+      {"Text", {"Render a rapidly rotating Kerr black hole showing the flattened D-shaped shadow and strong Doppler beaming:"}},
       {"Code", "BlackHoleRender[ImageSize -> {320, 180}, \"Spin\" -> 0.98, \"Inclination\" -> 12.0, \"CameraDistance\" -> 16.0]"},
       {"Delimiter"},
       {"Text", {"Gravitationally lens a custom equirectangular skybox into an Einstein ring with the accretion disk disabled:"}},
@@ -421,9 +429,7 @@ guideNB = Notebook[
             TextData[{
               "The ",
               inline[pacletShort],
-              " paclet couples a multithreaded Rust ",
-              inline[sysLink["LibraryLink"]],
-              " engine with the Wolfram Language for simulating and visualizing Schwarzschild and rotating Kerr black holes."
+              " paclet brings fast relativistic black hole simulations directly into the Wolfram Language, letting you interactively explore Schwarzschild and rotating Kerr spacetimes, trace gravitationally lensed light rays, and visualize Doppler-beamed accretion disks and Einstein rings."
             }],
             "GuideAbstract",
             CellID -> nextID[]
@@ -435,7 +441,7 @@ guideNB = Notebook[
                 Cell[
                   TextData[{
                     Cell[BoxData[pacLink["BlackHoleRender"]], "InlineGuideFunction"],
-                    " \[LongDash] raytrace Schwarzschild and rotating Kerr black holes with Doppler-beamed accretion disks"
+                    " \[LongDash] raytrace Schwarzschild and rotating Kerr black holes with accretion disks and lensed skyboxes"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -443,7 +449,7 @@ guideNB = Notebook[
                 Cell[
                   TextData[{
                     Cell[BoxData[pacLink["BlackHoleGeodesicPlot"]], "InlineGuideFunction"],
-                    " \[LongDash] plot gravitationally lensed null geodesic bundles around an event horizon"
+                    " \[LongDash] plot gravitationally lensed null geodesic bundles around an event horizon and photon sphere"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -467,7 +473,7 @@ guideNB = Notebook[
                 Cell[
                   TextData[{
                     Cell[BoxData[pacLink["TraceNullGeodesic"]], "InlineGuideFunction"],
-                    " \[LongDash] integrate individual equatorial Schwarzschild null geodesics in Rust"
+                    " \[LongDash] integrate individual equatorial Schwarzschild null geodesics"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -475,7 +481,7 @@ guideNB = Notebook[
                 Cell[
                   TextData[{
                     Cell[BoxData[pacLink["EventHorizonLibraryVersion"]], "InlineGuideFunction"],
-                    " \[LongDash] verify the loaded native Rust library version"
+                    " \[LongDash] verify the loaded simulation engine version"
                   }],
                   "GuideText",
                   CellID -> nextID[]
