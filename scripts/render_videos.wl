@@ -198,4 +198,100 @@ renderSequence["geodesic_sweep", Function[{k, n},
   ]
 ]];
 
-Print["All 6 frame sequences rendered successfully."];
+(* Helper: high-contrast spherical checkerboard skybox with horizontal phase shift *)
+makeCheckerSkybox[xShift_?NumericQ] := Rasterize[
+  Graphics[
+    Join[
+      {{RGBColor[0.04, 0.06, 0.14], Rectangle[{0, 0}, {360, 180}]}},
+      Flatten[
+        Table[
+          If[EvenQ[ix + iy],
+            {
+              RGBColor[0.14, 0.28, 0.56],
+              Rectangle[{Mod[ix * 15 + xShift, 360], iy * 15}, {Mod[ix * 15 + xShift, 360] + 15, iy * 15 + 15}],
+              Rectangle[{Mod[ix * 15 + xShift, 360] - 360, iy * 15}, {Mod[ix * 15 + xShift, 360] - 345, iy * 15 + 15}]
+            },
+            {}
+          ],
+          {ix, 0, 23}, {iy, 0, 11}
+        ],
+        2
+      ],
+      {
+        {Directive[RGBColor[1.0, 0.72, 0.28], AbsoluteThickness[2.2]], Line[{{0, 90}, {360, 90}}]},
+        {Directive[RGBColor[0.35, 0.90, 1.0], AbsoluteThickness[1.8]],
+          Line[{{Mod[180 + xShift, 360], 0}, {Mod[180 + xShift, 360], 180}}],
+          Line[{{Mod[xShift, 360], 0}, {Mod[xShift, 360], 180}}]
+        }
+      }
+    ],
+    PlotRange -> {{0, 360}, {0, 180}},
+    PlotRangePadding -> 0,
+    ImagePadding -> 0,
+    AspectRatio -> 1/2
+  ],
+  RasterSize -> {640, 320},
+  ImageSize -> {640, 320}
+];
+
+(* 7. Growing Accretion Disk: DiskOuterRadius sweeps 5.5M -> 24M -> 5.5M around a* = 0.95 *)
+renderSequence["disk_expansion", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, rOut},
+    rOut = 14.75 - 9.25 * Cos[phase];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.95,
+      "Inclination" -> 16.0,
+      "CameraDistance" -> 22.0,
+      "DiskOuterRadius" -> rOut
+    ]
+  ]
+]];
+
+(* 8. Edge-On Kerr Shadow Flip: a* sweeps -0.99 <-> +0.99 at near-equatorial 2.5 deg *)
+renderSequence["retrograde_vs_prograde", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, spin},
+    spin = 0.99 * Sin[phase];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> spin,
+      "Metric" -> "Kerr",
+      "Inclination" -> 2.5,
+      "CameraDistance" -> 16.0
+    ]
+  ]
+]];
+
+(* 9. Relativistic Dolly Zoom (Vertigo Effect): distance & FOV move inversely *)
+renderSequence["fov_dolly_zoom", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, u, dist, fov},
+    u = 0.5 * (1.0 - Cos[phase]); (* 0 -> 1 -> 0 *)
+    dist = 10.5 + 17.5 * u; (* 10.5M -> 28M -> 10.5M *)
+    fov = 2.0 * ArcTan[5.8 / dist] / Degree; (* keeps shadow width nearly constant *)
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.92,
+      "Inclination" -> 13.0,
+      "CameraDistance" -> dist,
+      "FieldOfView" -> fov
+    ]
+  ]
+]];
+
+(* 10. Kerr Checkerboard Lensing: drifting spherical checkerboard behind a* = 0.99 *)
+renderSequence["checkerboard_lensing", Function[{k, n},
+  Module[{xShift, sky},
+    xShift = 30.0 * (k - 1) / n; (* periodic by 2 checkerboard tiles = 30 deg *)
+    sky = makeCheckerSkybox[xShift];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.99,
+      "Inclination" -> 4.0,
+      "CameraDistance" -> 16.0,
+      "AccretionDisk" -> False,
+      "BackgroundImage" -> sky
+    ]
+  ]
+]];
+
+Print["All requested frame sequences rendered successfully."];

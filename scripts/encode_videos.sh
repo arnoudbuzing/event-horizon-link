@@ -13,6 +13,10 @@ VIDEOS=(
   einstein_ring_transit
   kerr_skybox_lensing
   geodesic_sweep
+  disk_expansion
+  retrograde_vs_prograde
+  fov_dolly_zoom
+  checkerboard_lensing
 )
 
 for name in "${VIDEOS[@]}"; do

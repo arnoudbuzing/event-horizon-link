@@ -425,6 +425,108 @@ BlackHoleGeodesicPlot[1.0, ImageSize -&gt; 576]</pre>
           </details>
         </div>
       </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/disk_expansion.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Accretion Physics</span>
+          <h2>7. Growing Accretion Disk (5.5M &harr; 24M)</h2>
+          <p>
+            Expanding the outer accretion disk radius around a spinning Kerr black hole (a* = 0.95) shows how inner relativistic rings dominate the bright Doppler-beamed core while outer regions arch across the lensed halo.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  BlackHoleRender[
+    ImageSize -&gt; {576, 324},
+    "Spin" -&gt; 0.95,
+    "Inclination" -&gt; 16.0,
+    "CameraDistance" -&gt; 22.0,
+    "DiskOuterRadius" -&gt; 14.75 - 9.25 * Cos[2 Pi (k - 1)/72]
+  ],
+  {k, 1, 72}
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/retrograde_vs_prograde.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Bardeen Shadow</span>
+          <h2>8. Edge-On Kerr Shadow Flip (a* &isin; [&minus;0.99, +0.99])</h2>
+          <p>
+            Viewed nearly edge-on at 2.5&deg; inclination, the asymmetric D-shaped Kerr shadow and innermost stable circular orbit flip cleanly between retrograde (8.97M) and extremal prograde (1.45M) rotation.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  BlackHoleRender[
+    ImageSize -&gt; {576, 324},
+    "Spin" -&gt; 0.99 * Sin[2 Pi (k - 1)/72],
+    "Inclination" -&gt; 2.5,
+    "CameraDistance" -&gt; 16.0
+  ],
+  {k, 1, 72}
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/fov_dolly_zoom.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Relativistic Optics</span>
+          <h2>9. Relativistic Dolly Zoom (Vertigo Effect)</h2>
+          <p>
+            Moving the observer between 10.5M and 28M while inversely adjusting the camera field of view keeps the black hole shadow steady in the frame while the perspective of the lensed accretion disk and starfield warps around it.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  With[{d = 10.5 + 17.5 * 0.5 * (1 - Cos[2 Pi (k - 1)/72])},
+    BlackHoleRender[
+      ImageSize -&gt; {576, 324},
+      "Spin" -&gt; 0.92,
+      "Inclination" -&gt; 13.0,
+      "CameraDistance" -&gt; d,
+      "FieldOfView" -&gt; 2 ArcTan[5.8/d]/Degree
+    ]
+  ],
+  {k, 1, 72}
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/checkerboard_lensing.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Pure Kerr Lensing</span>
+          <h2>10. Kerr Checkerboard &amp; Photon-Ring Distortion</h2>
+          <p>
+            A drifting spherical checkerboard skybox behind an a* = 0.99 Kerr black hole (with the disk disabled) reveals the flattened prograde shadow edge, primary Einstein ring, and inverted higher-order photon-sphere images.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.99,
+  "Inclination" -&gt; 4.0,
+  "AccretionDisk" -&gt; False,
+  "BackgroundImage" -&gt; checkerboardSkybox
+]</pre>
+          </details>
+        </div>
+      </article>
     </div>
   </main>
 
