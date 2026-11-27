@@ -62,7 +62,7 @@ Near a black hole, light rays follow curved null geodesics rather than straight 
 BlackHoleGeodesicPlot[1.0, ImageSize -> 600]
 ```
 
-![Schwarzschild Null Geodesics](images/geodesic_plot.png)
+![Schwarzschild Null Geodesics](https://raw.githubusercontent.com/arnoudbuzing/event-horizon-link/main/images/geodesic_plot.png)
 
 If you want to analyze the trajectories quantitatively, `TraceNullGeodesic` returns the raw `{x, y}` coordinates of any individual ray. That makes it easy to compare the exact general-relativistic bending angle against Einstein's famous weak-field approximation $\Delta\phi \approx 4M/b$:
 
@@ -98,7 +98,7 @@ Even for a non-rotating Schwarzschild black hole, gravitational lensing bends li
 BlackHoleRender[ImageSize -> {720, 405}, "Inclination" -> 14.0]
 ```
 
-![Schwarzschild Black Hole Render](images/black_hole_render.png)
+![Schwarzschild Black Hole Render](https://raw.githubusercontent.com/arnoudbuzing/event-horizon-link/main/images/black_hole_render.png)
 
 Turning up the spin parameter `"Spin"` reveals two signature effects of rotating Kerr spacetime:
 
@@ -114,7 +114,7 @@ BlackHoleRender[
 ]
 ```
 
-![Rotating Kerr Black Hole (a* = 0.98)](images/kerr_spin_098.png)
+![Rotating Kerr Black Hole (a* = 0.98)](https://raw.githubusercontent.com/arnoudbuzing/event-horizon-link/main/images/kerr_spin_098.png)
 
 Because `BlackHoleRender` returns a standard `Image` in a fraction of a second, you can sweep across spin values or viewing inclinations directly with `Table` and `GraphicsRow`, or wrap it in `Manipulate`:
 
@@ -190,11 +190,11 @@ BlackHoleRender[
 ]
 ```
 
-![Gravitational Lensing Einstein Ring](images/lensing_skybox_einstein_ring.png)
+![Gravitational Lensing Einstein Ring](https://raw.githubusercontent.com/arnoudbuzing/event-horizon-link/main/images/lensing_skybox_einstein_ring.png)
 
 You can also combine a custom skybox with a spinning Kerr black hole and its accretion disk (`"Spin" -> 0.98`, `"AccretionDisk" -> True`) to watch frame dragging twist the Einstein ring and background grid right behind the disk:
 
-![Rotating Kerr Black Hole with Lensed Skybox](images/kerr_skybox_disk.png)
+![Rotating Kerr Black Hole with Lensed Skybox](https://raw.githubusercontent.com/arnoudbuzing/event-horizon-link/main/images/kerr_skybox_disk.png)
 
 ---
 
