@@ -1,6 +1,6 @@
 # Exploring Black Holes and Gravitational Lensing in the Wolfram Language with EventHorizonLink
 
-I recently published a new paclet to the Wolfram Language Paclet Repository called **[EventHorizonLink](https://resources.wolframcloud.com/PacletRepository/resources/ArnoudBuzing/EventHorizonLink/)** for simulating and visualizing Schwarzschild and rotating Kerr black holes directly in the Wolfram Language.
+**[EventHorizonLink](https://resources.wolframcloud.com/PacletRepository/resources/ArnoudBuzing/EventHorizonLink/)** is a new paclet on the Wolfram Language Paclet Repository for simulating and visualizing Schwarzschild and rotating Kerr black holes directly in the Wolfram Language.
 
 The goal of the paclet is to make general-relativistic optics and black hole geometry interactive and easy to explore—whether you are studying black hole physics in an undergraduate course, testing how light bends near a photon sphere, or rendering relativistic accretion disks and Einstein rings.
 
@@ -200,7 +200,7 @@ You can also combine a custom skybox with a spinning Kerr black hole and its acc
 
 ## Ideas and Feedback
 
-I'd love to hear your thoughts and suggestions! Possible next additions include:
+Thoughts, questions, and feature suggestions are welcome. Possible next additions include:
 
 - Massive-particle (timelike) orbits such as perihelion precession and zoom-whirl trajectories
 - Additional platform builds (`Linux-x86-64`, `Windows-x86-64`, `Windows-ARM64`)
