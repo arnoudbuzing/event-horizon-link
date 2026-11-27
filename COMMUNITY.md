@@ -5,6 +5,7 @@
 The goal of the paclet is to make general-relativistic optics and black hole geometry interactive and easy to explore—whether you are studying black hole physics in an undergraduate course, testing how light bends near a photon sphere, or rendering relativistic accretion disks and Einstein rings.
 
 - **Paclet Repository:** https://resources.wolframcloud.com/PacletRepository/resources/ArnoudBuzing/EventHorizonLink/
+- **Video Animation Gallery:** https://www.wolframcloud.com/obj/arnoudbuzing/event-horizon-link/index.html
 - **Source Repository:** https://github.com/arnoudbuzing/event-horizon-link
 
 *(Includes compiled binaries for `MacOSX-ARM64`, `Windows-x86-64`, and `Linux-x86-64`.)*

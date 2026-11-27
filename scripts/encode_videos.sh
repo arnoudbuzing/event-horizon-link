@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+FRAMES_ROOT="$ROOT_DIR/build/frames"
+OUT_DIR="$ROOT_DIR/web/videos"
+mkdir -p "$OUT_DIR"
+
+VIDEOS=(
+  kerr_spin_up
+  inclination_flyby
+  camera_plunge
+  einstein_ring_transit
+  kerr_skybox_lensing
+  geodesic_sweep
+)
+
+for name in "${VIDEOS[@]}"; do
+  echo "Encoding $name.mp4..."
+  ffmpeg -y -loglevel error \
+    -framerate 24 \
+    -i "$FRAMES_ROOT/$name/frame_%04d.png" \
+    -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium \
+    -movflags +faststart \
+    "$OUT_DIR/$name.mp4"
+done
+
+ls -lh "$OUT_DIR"/*.mp4
