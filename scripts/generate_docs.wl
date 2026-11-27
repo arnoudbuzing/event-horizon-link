@@ -390,6 +390,10 @@ buildSymbolNotebook[<|
       {"\"AccretionDisk\"", sysLink["True"], "whether to render the relativistic accretion disk"},
       {"\"DiskPhase\"", "0.0", "coordinate time parameter for differential Keplerian disk rotation and orbiting hot spots"},
       {"\"HotSpot\"", "0.0", "brightness of an orbiting relativistic plasma flare near the inner disk edge"},
+      {"\"Jets\"", "0.0", "intensity of twin relativistic polar jets along the Kerr spin axis"},
+      {"\"ObserverFrame\"", "\"Static\"", {"camera frame (", inline["\"Static\""], " or ", inline["\"FreeFall\""], ")"}},
+      {"\"DiskThickness\"", "0.0", "volumetric accretion torus thickness (0 renders a razor-thin disk)"},
+      {"\"RenderMode\"", "\"Realistic\"", {"output mode (", inline["\"Realistic\""], ", ", inline["\"Redshift\""], ", ", inline["\"WindingNumber\""], ", or ", inline["\"TimeDelay\""], ")"}},
       {"\"BackgroundImage\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox to gravitationally lens behind the black hole"}}
     }]
   },
@@ -451,7 +455,104 @@ buildSymbolNotebook[<|
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 3000, ImageSize -> 420]"}
     }],
-  "SeeAlso" -> {"TraceMassiveOrbit", "BlackHoleGeodesicPlot", "BlackHoleProperties", "sys:Graphics"}
+  "SeeAlso" -> {"TraceMassiveOrbit", "BlackHoleGeodesicPlot", "BlackHoleProperties", "BlackHoleOrbitPlot3D", "sys:Graphics"}
+|>];
+
+(* 8. BlackHoleShadowCurve *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleShadowCurve",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleShadowCurve", "[", RowBox[{ti["m"], ",", " ", ti["a"]}], "]"}],
+      {"returns Bardeen's exact analytical Kerr black hole shadow contour ", inline[RowBox[{"{", RowBox[{"\[Alpha]", ",", " ", "\[Beta]"}], "}"}]], " for an equatorial observer."}
+    },
+    {
+      RowBox[{"BlackHoleShadowCurve", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", ti["inc"]}], "]"}],
+      {"computes the shadow contour for an observer at inclination ", inline[ti["inc"]], " degrees above the equatorial plane."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Evaluates the exact parametric critical curve of unstable spherical photon orbits in Kerr spacetime."}],
+    makeNoteCell[{"For ", inline[RowBox[{ti["a"], " ", "=", " ", "0"}]], ", the contour is a circle of radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]], "; as ", inline[RowBox[{ti["a"], " ", "->", " ", "1"}]], ", the shadow shifts sideways and flattens on the prograde side into a D shape."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Plot the analytical Kerr shadow boundary for ", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], ":"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "ListLinePlot[BlackHoleShadowCurve[1.0, 0.98, 0.0], AspectRatio -> Automatic, ImageSize -> 320]"}
+    }],
+  "SeeAlso" -> {"BlackHoleRender", "BlackHoleProperties", "BinaryBlackHoleRender"}
+|>];
+
+(* 9. TraceKerrOrbit *)
+buildSymbolNotebook[<|
+  "Symbol" -> "TraceKerrOrbit",
+  "Usage" -> {
+    {
+      RowBox[{"TraceKerrOrbit", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      {"integrates an exact 3D Kerr timelike geodesic and returns a list of ", inline[RowBox[{"{", RowBox[{ti["x"], ",", " ", ti["y"], ",", " ", ti["z"]}], "}"}]], " coordinates."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Integrates the singularity-free Mino-time Hamiltonian equations for a massive test particle in rotating Kerr spacetime, reproducing Lense-Thirring nodal precession of inclined orbits."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Integrate a 3D inclined orbit around a spinning Kerr black hole:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "Dimensions[TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1000]]"}
+    }],
+  "SeeAlso" -> {"BlackHoleOrbitPlot3D", "TraceMassiveOrbit", "BlackHoleProperties"}
+|>];
+
+(* 10. BlackHoleOrbitPlot3D *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleOrbitPlot3D",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleOrbitPlot3D", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      "renders a 3D visualization of a precessing Kerr massive-particle orbit together with the event horizon and translucent oblate ergosphere."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Combines the 3D geodesic trajectory from ", inline[pacLink["TraceKerrOrbit"]], " with the outer Kerr event horizon sphere and the oblate ergosphere boundary ", inline[RowBox[{SubscriptBox[ti["r"], "e"], "(", ti["\[Theta]"], ")"}]], "."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Visualize Lense-Thirring precession around a rapidly rotating Kerr black hole:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1500, ImageSize -> 360]"}
+    }],
+  "SeeAlso" -> {"TraceKerrOrbit", "BlackHoleOrbitPlot", "BlackHoleProperties"}
+|>];
+
+(* 11. BinaryBlackHoleRender *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BinaryBlackHoleRender",
+  "Usage" -> {
+    {
+      RowBox[{"BinaryBlackHoleRender", "[", "]"}],
+      {"renders a relativistic raytraced ", inline[sysLink["Image"]], " of an orbiting Majumdar-Papapetrou binary black hole system."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Integrates exact 3D null geodesics in the Majumdar-Papapetrou two-black-hole metric, displaying twin primary shadows, eyebrow-shaped secondary shadows, and an optional circumbinary accretion disk."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {sysLink["ImageSize"], RowBox[{"{", RowBox[{"640", ",", " ", "360"}], "}"}], "output image resolution in pixels"},
+      {"\"Mass1\"", "1.0", "mass of the first black hole"},
+      {"\"Mass2\"", "1.0", "mass of the second black hole"},
+      {"\"Separation\"", "4.5", "coordinate separation between the two black holes"},
+      {"\"OrbitalPhase\"", "0.0", "orbital azimuth angle in radians"},
+      {"\"CameraDistance\"", "18.0", "observer distance from the center of mass"},
+      {"\"Inclination\"", "12.0", "observer elevation angle above the orbital plane in degrees"},
+      {"\"AccretionDisk\"", sysLink["True"], "whether to render the circumbinary accretion disk"},
+      {"\"BackgroundImage\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox"}}
+    }]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Render an orbiting binary black hole pair with a circumbinary accretion disk:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BinaryBlackHoleRender[ImageSize -> {320, 180}, \"Separation\" -> 4.6]"}
+    }],
+  "SeeAlso" -> {"BlackHoleRender", "BlackHoleShadowCurve", "BlackHoleProperties"}
 |>];
 
 (* Guide page: Guides/EventHorizonLink.nb *)
@@ -490,7 +591,15 @@ guideNB = Notebook[
                 Cell[
                   TextData[{
                     Cell[BoxData[pacLink["BlackHoleRender"]], "InlineGuideFunction"],
-                    " \[LongDash] raytrace Schwarzschild and rotating Kerr black holes with accretion disks and lensed skyboxes"
+                    " \[LongDash] raytrace Schwarzschild and rotating Kerr black holes with accretion disks, polar jets, and diagnostic maps"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BinaryBlackHoleRender"]], "InlineGuideFunction"],
+                    " \[LongDash] raytrace orbiting binary black holes with eyebrow shadows and circumbinary disks"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -507,6 +616,14 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["BlackHoleOrbitPlot"]], "InlineGuideFunction"],
                     " \[LongDash] plot relativistic massive-particle orbits including perihelion precession and zoom-whirl trajectories"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleOrbitPlot3D"]], "InlineGuideFunction"],
+                    " \[LongDash] render 3D precessing Kerr orbits with the event horizon and oblate ergosphere"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -529,6 +646,14 @@ guideNB = Notebook[
                 ],
                 Cell[
                   TextData[{
+                    Cell[BoxData[pacLink["BlackHoleShadowCurve"]], "InlineGuideFunction"],
+                    " \[LongDash] compute Bardeen's exact analytical Kerr shadow boundary"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
                     Cell[BoxData[pacLink["TraceNullGeodesic"]], "InlineGuideFunction"],
                     " \[LongDash] integrate individual equatorial Schwarzschild null geodesics"
                   }],
@@ -539,6 +664,14 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["TraceMassiveOrbit"]], "InlineGuideFunction"],
                     " \[LongDash] integrate equatorial Schwarzschild timelike (massive-particle) geodesics"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["TraceKerrOrbit"]], "InlineGuideFunction"],
+                    " \[LongDash] integrate 3D Kerr timelike geodesics exhibiting Lense-Thirring precession"
                   }],
                   "GuideText",
                   CellID -> nextID[]

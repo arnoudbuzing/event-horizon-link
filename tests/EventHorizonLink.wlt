@@ -144,3 +144,56 @@ VerificationTest[
   True,
   TestID -> "kerr-hotspot-diskphase-animates"
 ]
+
+VerificationTest[
+  Module[{img = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.95, "Jets" -> 1.5]},
+    ImageQ[img] && ImageDimensions[img] === {120, 68}
+  ],
+  True,
+  TestID -> "kerr-polar-jets-render"
+]
+
+VerificationTest[
+  Module[{imgS, imgF},
+    imgS = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.9, "CameraDistance" -> 8.0, "ObserverFrame" -> "Static"];
+    imgF = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.9, "CameraDistance" -> 8.0, "ObserverFrame" -> "FreeFall"];
+    ImageQ[imgF] && Mean[Flatten[Abs[ImageData[imgS] - ImageData[imgF]]]] > 0.02
+  ],
+  True,
+  TestID -> "free-fall-observer-frame-differs"
+]
+
+VerificationTest[
+  Module[{img1, img2, img3},
+    img1 = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.95, "RenderMode" -> "Redshift"];
+    img2 = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.95, "RenderMode" -> "WindingNumber"];
+    img3 = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.95, "DiskThickness" -> 0.25];
+    ImageQ[img1] && ImageQ[img2] && ImageQ[img3]
+  ],
+  True,
+  TestID -> "diagnostic-modes-and-thick-torus"
+]
+
+VerificationTest[
+  Module[{curve = BlackHoleShadowCurve[1.0, 0.98, 0.0]},
+    MatrixQ[curve, NumericQ] && Dimensions[curve][[2]] == 2 && Length[curve] > 100
+  ],
+  True,
+  TestID -> "kerr-analytical-shadow-curve"
+]
+
+VerificationTest[
+  Module[{pts = TraceKerrOrbit[1.0, 0.9, 12.0, 1.1, 0.0, 0.05, 0.28, "MaxSteps" -> 300]},
+    MatrixQ[pts, NumericQ] && Dimensions[pts][[2]] == 3 && Length[pts] > 200
+  ],
+  True,
+  TestID -> "kerr-3d-orbit-integrates"
+]
+
+VerificationTest[
+  Module[{img = BinaryBlackHoleRender[ImageSize -> {120, 68}, "Separation" -> 4.5, "AccretionDisk" -> True]},
+    ImageQ[img] && ImageDimensions[img] === {120, 68}
+  ],
+  True,
+  TestID -> "binary-black-hole-render"
+]

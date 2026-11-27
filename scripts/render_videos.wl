@@ -596,4 +596,134 @@ renderSequence["tidal_disruption", Function[{k, n},
   ]
 ]];
 
+(* 18. Relativistic Polar Jets (Blandford-Znajek Funnel + Helical Plasma) *)
+renderSequence["relativistic_jets", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, inc},
+    inc = 22.0 + 16.0 * Cos[phase]; (* 38 deg -> 6 deg -> 38 deg *)
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.96,
+      "Inclination" -> inc,
+      "CameraDistance" -> 20.0,
+      "Jets" -> 1.8,
+      "DiskPhase" -> 2.0 * phase
+    ]
+  ]
+]];
+
+(* 19. Free-Falling Observer Plunge (Relativistic Aberration) *)
+renderSequence["freefall_plunge", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, u, dist},
+    u = 0.5 * (1.0 - Cos[phase]); (* 0 -> 1 -> 0 *)
+    dist = 24.0 - 20.2 * u; (* plunges from 24M down to 3.8M and back *)
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.90,
+      "Inclination" -> 12.0,
+      "CameraDistance" -> dist,
+      "ObserverFrame" -> "FreeFall",
+      "FieldOfView" -> 62.0
+    ]
+  ]
+]];
+
+(* 20. 3D Kerr Lense-Thirring Nodal Precession & Ergosphere *)
+kerr3DOrbit := kerr3DOrbit = TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, "MaxSteps" -> 2400, "StepSize" -> 0.28];
+kerr3DErgo := kerr3DErgo = With[{m = 1.0, a = 0.95},
+  ParametricPlot3D[
+    With[{re = m + Sqrt[Max[0.0, m^2 - a^2 * Cos[th]^2]]},
+      {Sqrt[re^2 + a^2] * Sin[th] * Cos[ph], Sqrt[re^2 + a^2] * Sin[th] * Sin[ph], re * Cos[th]}
+    ],
+    {th, 0.03, Pi - 0.03}, {ph, 0, 2 * Pi},
+    Mesh -> None, PlotPoints -> 20,
+    PlotStyle -> Directive[RGBColor[0.45, 0.72, 1.0], Opacity[0.24], Specularity[White, 20]]
+  ]
+];
+renderSequence["kerr_3d_precession", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, idx, vp, g},
+    idx = Max[2, Round[Length[kerr3DOrbit] * k / n]];
+    vp = {2.6 * Cos[phase], 2.6 * Sin[phase], 1.15};
+    g = Show[
+      kerr3DErgo,
+      Graphics3D[{
+        {Directive[Black], Sphere[{0, 0, 0}, 1.312]},
+        {Directive[RGBColor[0.95, 0.78, 0.35], Opacity[0.5], AbsoluteThickness[1.2]], Line[{{0, 0, -5}, {0, 0, 5}}]},
+        {Directive[RGBColor[0.35, 0.92, 1.0], AbsoluteThickness[1.7]], Line[kerr3DOrbit[[1 ;; idx]]]},
+        {Directive[RGBColor[1.0, 0.90, 0.40]], Sphere[kerr3DOrbit[[idx]], 0.45]}
+      }],
+      PlotRange -> {{-14, 14}, {-14, 14}, {-10, 10}},
+      Boxed -> False, Axes -> False,
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ViewPoint -> vp,
+      Lighting -> "Neutral"
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
+(* 21. Exact Bardeen Analytical Kerr Shadow Curve Morph *)
+renderSequence["kerr_shadow_morph", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, aStar, c0, c30, c60, schw, g},
+    aStar = 0.998 * (0.5 * (1.0 - Cos[phase]));
+    schw = BlackHoleShadowCurve[1.0, 0.0, 0.0, "Samples" -> 120];
+    c0 = BlackHoleShadowCurve[1.0, aStar, 0.0, "Samples" -> 140];
+    c30 = BlackHoleShadowCurve[1.0, aStar, 30.0, "Samples" -> 140];
+    c60 = BlackHoleShadowCurve[1.0, aStar, 60.0, "Samples" -> 140];
+    g = Graphics[
+      {
+        {Directive[GrayLevel[0.5, 0.45], Dashed, AbsoluteThickness[1.1]], Line[schw]},
+        {Directive[RGBColor[0.45, 0.85, 1.0], Opacity[0.6], AbsoluteThickness[1.6]], Line[c60]},
+        {Directive[RGBColor[0.95, 0.78, 0.35], Opacity[0.8], AbsoluteThickness[1.9]], Line[c30]},
+        {Directive[RGBColor[1.0, 0.45, 0.22], AbsoluteThickness[2.5]], Line[c0]},
+        Inset[Style["Analytical Kerr Shadow Boundary   a* = " <> ToString[NumberForm[aStar, {4, 3}]], White, 12, Bold, FontFamily -> "Helvetica"], {-10.5, 5.8}, {-1, 0}],
+        Inset[Style["0\[Degree] (edge-on)   30\[Degree]   60\[Degree]   --- Schwarzschild", RGBColor[0.85, 0.88, 0.95], 10, FontFamily -> "Helvetica"], {-10.5, -5.8}, {-1, 0}]
+      },
+      PlotRange -> {{-11.5, 11.5}, {-6.47, 6.47}},
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImagePadding -> 0, PlotRangePadding -> 0,
+      AspectRatio -> imgH / imgW
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
+(* 22. Binary Black Hole Inspiral & Eyebrow Shadows (Majumdar-Papapetrou) *)
+renderSequence["binary_black_hole_orbit", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n},
+    BinaryBlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Mass1" -> 1.0,
+      "Mass2" -> 1.0,
+      "Separation" -> 4.6,
+      "OrbitalPhase" -> phase,
+      "CameraDistance" -> 19.0,
+      "Inclination" -> 14.0,
+      "AccretionDisk" -> True
+    ]
+  ]
+]];
+
+(* 23. Volumetric Thick Torus + Diagnostic Redshift & Winding-Number Split *)
+renderSequence["thick_torus_and_diagnostics", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, spin, w3 = imgW / 3, imgTorus, imgRed, imgWind, comp},
+    spin = 0.95 * Sin[phase];
+    imgTorus = BlackHoleRender[ImageSize -> {w3, imgH}, "Spin" -> spin, "Metric" -> "Kerr", "Inclination" -> 16.0, "DiskThickness" -> 0.28, "CameraDistance" -> 18.0];
+    imgRed = BlackHoleRender[ImageSize -> {w3, imgH}, "Spin" -> spin, "Metric" -> "Kerr", "Inclination" -> 16.0, "RenderMode" -> "Redshift", "CameraDistance" -> 18.0];
+    imgWind = BlackHoleRender[ImageSize -> {w3, imgH}, "Spin" -> spin, "Metric" -> "Kerr", "Inclination" -> 16.0, "RenderMode" -> "WindingNumber", "CameraDistance" -> 18.0];
+    comp = ImageAssemble[{{imgTorus, imgRed, imgWind}}];
+    Rasterize[
+      Show[
+        comp,
+        Epilog -> {
+          {Directive[GrayLevel[0.7, 0.45], AbsoluteThickness[1.0]], Line[{{w3, 0}, {w3, imgH}}], Line[{{2 * w3, 0}, {2 * w3, imgH}}]},
+          Inset[Style["Thick Torus", White, 10, Bold, FontFamily -> "Helvetica"], {w3 / 2, imgH - 14}],
+          Inset[Style["Redshift g", RGBColor[0.45, 0.88, 1.0], 10, Bold, FontFamily -> "Helvetica"], {3 * w3 / 2, imgH - 14}],
+          Inset[Style["Winding Number", RGBColor[1.0, 0.72, 0.35], 10, Bold, FontFamily -> "Helvetica"], {5 * w3 / 2, imgH - 14}]
+        }
+      ],
+      RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
 Print["All requested frame sequences rendered successfully."];

@@ -277,8 +277,8 @@
         <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link" target="_blank" rel="noopener">
           GitHub Repository
         </a>
-        <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link/releases/tag/v1.1.0" target="_blank" rel="noopener">
-          Download v1.1.0 (.paclet)
+        <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link/releases/tag/v1.2.0" target="_blank" rel="noopener">
+          Download v1.2.0 (.paclet)
         </a>
       </div>
     </div>
@@ -670,6 +670,129 @@ Colorize[
   TraceMassiveOrbit[1.0, 18.0 + dr, -0.18 + dvr, 0.245 + dvp],
   {180}
 ]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/relativistic_jets.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Astrophysical Jets</span>
+          <h2>18. Relativistic Polar Jets (Blandford&ndash;Znajek Funnel)</h2>
+          <p>
+            Twin helical plasma jets launched along the spin axis of an a* = 0.96 Kerr black hole exhibit strong relativistic Doppler beaming, making the approaching jet blaze brighter than the counter-jet.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.96,
+  "Inclination" -&gt; 22.0,
+  "Jets" -&gt; 1.8
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/freefall_plunge.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Free-Falling Observer</span>
+          <h2>19. Free-Fall Plunge &amp; Relativistic Aberration</h2>
+          <p>
+            Switching to a radially free-falling observer frame ("ObserverFrame" -&gt; "FreeFall") applies the exact infall Lorentz boost as the camera plunges from 24M down to 3.8M, warping perspective and aberration.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.90,
+  "CameraDistance" -&gt; 4.5,
+  "ObserverFrame" -&gt; "FreeFall",
+  "FieldOfView" -&gt; 62.0
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/kerr_3d_precession.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">3D Kerr Orbits</span>
+          <h2>20. Lense&ndash;Thirring Nodal Precession &amp; Ergosphere</h2>
+          <p>
+            An inclined massive-particle orbit in 3D Kerr spacetime (a* = 0.95) precesses around the black hole's spin axis while sweeping past the translucent oblate ergosphere.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/kerr_shadow_morph.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Analytical Relativity</span>
+          <h2>21. Exact Bardeen Kerr Shadow Boundary (a* = 0 &rarr; 0.998)</h2>
+          <p>
+            Bardeen's exact analytical shadow contour morphs from the symmetric Schwarzschild circle (radius 3&radic;3 M) into the flattened D-shaped Kerr silhouette across 0&deg;, 30&deg;, and 60&deg; observer inclinations.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>ListLinePlot[
+  BlackHoleShadowCurve[1.0, 0.99, 0.0],
+  AspectRatio -&gt; Automatic
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/binary_black_hole_orbit.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Binary Spacetime</span>
+          <h2>22. Orbiting Binary Black Holes &amp; Eyebrow Shadows</h2>
+          <p>
+            Raytracing an orbiting Majumdar&ndash;Papapetrou binary black hole system reveals distorted twin shadows, eyebrow-shaped secondary shadows, and a glowing circumbinary accretion disk.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BinaryBlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Separation" -&gt; 4.6,
+  "OrbitalPhase" -&gt; phase,
+  "AccretionDisk" -&gt; True
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/thick_torus_and_diagnostics.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Volumetric &amp; Diagnostics</span>
+          <h2>23. Thick Torus, Gravitational Redshift &amp; Winding Maps</h2>
+          <p>
+            Side-by-side comparison of a volumetric thick accretion torus ("DiskThickness" -&gt; 0.28) with exact false-color gravitational redshift g and photon winding-number diagnostic maps.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender["Spin" -&gt; 0.95, "DiskThickness" -&gt; 0.28]
+BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "Redshift"]
+BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "WindingNumber"]</pre>
           </details>
         </div>
       </article>

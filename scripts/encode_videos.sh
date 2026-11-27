@@ -24,6 +24,12 @@ VIDEOS=(
   orbiting_hotspot_flare
   zoom_whirl_orbit
   tidal_disruption
+  relativistic_jets
+  freefall_plunge
+  kerr_3d_precession
+  kerr_shadow_morph
+  binary_black_hole_orbit
+  thick_torus_and_diagnostics
 )
 
 for name in "${VIDEOS[@]}"; do

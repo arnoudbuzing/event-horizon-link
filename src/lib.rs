@@ -1,10 +1,15 @@
 //! Wolfram LibraryLink entry points for `EventHorizonLink`.
 
+mod binary;
 mod kerr;
 mod library_link;
 pub mod physics;
 
-use kerr::{render_kerr_black_hole_image, KerrRenderParams};
+use binary::{render_binary_black_hole_image, BinaryRenderParams};
+use kerr::{
+    compute_kerr_shadow_curve, render_kerr_black_hole_image, trace_kerr_orbit_3d,
+    KerrRenderParams, RenderMode,
+};
 use library_link::*;
 use physics::{
     compute_black_hole_properties, render_black_hole_image, trace_massive_orbit,
@@ -327,6 +332,10 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole(
         show_disk: true,
         disk_phase: 0.0,
         hotspot_intensity: 0.0,
+        jet_intensity: 0.0,
+        free_fall: false,
+        disk_thickness: 0.0,
+        render_mode: RenderMode::Realistic,
     };
 
     let buf = render_kerr_black_hole_image(&params, None);
@@ -418,6 +427,10 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole_bg(
         show_disk,
         disk_phase: 0.0,
         hotspot_intensity: 0.0,
+        jet_intensity: 0.0,
+        free_fall: false,
+        disk_thickness: 0.0,
+        render_mode: RenderMode::Realistic,
     };
 
     let buf = render_kerr_black_hole_image(&params, bg_tex);
@@ -633,9 +646,278 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole_ex(
         show_disk,
         disk_phase,
         hotspot_intensity,
+        jet_intensity: 0.0,
+        free_fall: false,
+        disk_thickness: 0.0,
+        render_mode: RenderMode::Realistic,
     };
 
     let buf = render_kerr_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Full-featured Kerr raytracer supporting jets, free-fall observer, thick torus, and diagnostic modes.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, Real, Integer, Real, Integer, {Real, 3}} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_kerr_full(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 17 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let spin_dimless = (*args.add(3)).get_real();
+    let camera_distance = (*args.add(4)).get_real();
+    let inclination_deg = (*args.add(5)).get_real();
+    let disk_inner = (*args.add(6)).get_real();
+    let disk_outer = (*args.add(7)).get_real();
+    let fov_deg = (*args.add(8)).get_real();
+    let show_disk = (*args.add(9)).get_integer() != 0;
+    let disk_phase = (*args.add(10)).get_real();
+    let hotspot_intensity = (*args.add(11)).get_real();
+    let jet_intensity = (*args.add(12)).get_real();
+    let free_fall = (*args.add(13)).get_integer() != 0;
+    let disk_thickness = (*args.add(14)).get_real();
+    let render_mode = RenderMode::from_i64((*args.add(15)).get_integer());
+    let bg_tensor = (*args.add(16)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || spin_dimless.abs() >= 0.9999
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let props = match compute_black_hole_properties(mass, spin_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    if camera_distance <= props.outer_horizon * 1.05
+        || disk_inner <= props.outer_horizon * 1.02
+        || disk_outer <= disk_inner
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (bg_h, bg_w, _bg_c, bg_slice) = match read_real_tensor_3d(lib_data, bg_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let bg_tex = if bg_w > 1 && bg_h > 1 {
+        Some(BackgroundTexture {
+            width: bg_w,
+            height: bg_h,
+            data: bg_slice,
+        })
+    } else {
+        None
+    };
+
+    let params = KerrRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        spin_dimless,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk,
+        disk_phase,
+        hotspot_intensity,
+        jet_intensity,
+        free_fall,
+        disk_thickness,
+        render_mode,
+    };
+
+    let buf = render_kerr_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Computes Bardeen's exact analytical Kerr shadow boundary `{alpha, beta}`.
+/// Signature: `{Real, Real, Real, Integer} -> {Real, 2}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_kerr_shadow_curve(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 4 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let inclination_deg = (*args.add(2)).get_real();
+    let n_samples = (*args.add(3)).get_integer();
+
+    if !mass.is_finite() || mass <= 0.0 || !spin_dimless.is_finite() || spin_dimless.abs() >= 0.9999 || n_samples < 16 {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let pts = compute_kerr_shadow_curve(mass, spin_dimless, inclination_deg, n_samples as usize);
+    let n_pts = (pts.len() / 2) as mint;
+    let dims = [n_pts, 2];
+
+    match create_real_tensor(lib_data, &dims, &pts) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Integrates a 3D Kerr timelike (massive-particle) orbit.
+/// Signature: `{Real, Real, Real, Real, Real, Real, Real, Integer, Real} -> {Real, 2}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_trace_kerr_orbit_3d(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 9 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let r0 = (*args.add(2)).get_real();
+    let theta0 = (*args.add(3)).get_real();
+    let vr0 = (*args.add(4)).get_real();
+    let vtheta0 = (*args.add(5)).get_real();
+    let vphi0 = (*args.add(6)).get_real();
+    let max_steps = (*args.add(7)).get_integer();
+    let base_step = (*args.add(8)).get_real();
+
+    if !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || spin_dimless.abs() >= 0.9999
+        || !r0.is_finite()
+        || r0 <= 2.1 * mass
+        || max_steps <= 0
+        || base_step <= 0.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let pts = trace_kerr_orbit_3d(
+        mass,
+        spin_dimless,
+        r0,
+        theta0,
+        vr0,
+        vtheta0,
+        vphi0,
+        max_steps as usize,
+        base_step,
+    );
+    let n_pts = (pts.len() / 3) as mint;
+    let dims = [n_pts, 3];
+
+    match create_real_tensor(lib_data, &dims, &pts) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders an orbiting Majumdar-Papapetrou binary black hole system.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer, {Real, 3}} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_binary_black_hole(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 11 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass1 = (*args.add(2)).get_real();
+    let mass2 = (*args.add(3)).get_real();
+    let separation = (*args.add(4)).get_real();
+    let orbital_phase = (*args.add(5)).get_real();
+    let camera_distance = (*args.add(6)).get_real();
+    let inclination_deg = (*args.add(7)).get_real();
+    let fov_deg = (*args.add(8)).get_real();
+    let show_disk = (*args.add(9)).get_integer() != 0;
+    let bg_tensor = (*args.add(10)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || mass1 <= 0.0
+        || mass2 <= 0.0
+        || separation <= 0.5 * (mass1 + mass2)
+        || camera_distance <= separation * 1.5
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (bg_h, bg_w, _bg_c, bg_slice) = match read_real_tensor_3d(lib_data, bg_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let bg_tex = if bg_w > 1 && bg_h > 1 {
+        Some(BackgroundTexture {
+            width: bg_w,
+            height: bg_h,
+            data: bg_slice,
+        })
+    } else {
+        None
+    };
+
+    let params = BinaryRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass1,
+        mass2,
+        separation,
+        orbital_phase,
+        camera_distance,
+        inclination_deg,
+        fov_deg,
+        show_disk,
+    };
+
+    let buf = render_binary_black_hole_image(&params, bg_tex);
     let dims = [height, width, 3];
 
     match create_real_tensor(lib_data, &dims, &buf) {
