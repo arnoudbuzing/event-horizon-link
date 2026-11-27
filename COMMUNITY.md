@@ -7,7 +7,7 @@ The goal of the paclet is to make general-relativistic optics and black hole geo
 - **Paclet Repository:** https://resources.wolframcloud.com/PacletRepository/resources/ArnoudBuzing/EventHorizonLink/
 - **Source Repository:** https://github.com/arnoudbuzing/event-horizon-link
 
-*(Note: Currently ships with compiled binaries for `MacOSX-ARM64`.)*
+*(Includes compiled binaries for `MacOSX-ARM64`, `Windows-x86-64`, and `Linux-x86-64`.)*
 
 ---
 
@@ -203,7 +203,7 @@ You can also combine a custom skybox with a spinning Kerr black hole and its acc
 Thoughts, questions, and feature suggestions are welcome. Possible next additions include:
 
 - Massive-particle (timelike) orbits such as perihelion precession and zoom-whirl trajectories
-- Additional platform builds (`Linux-x86-64`, `Windows-x86-64`, `Windows-ARM64`)
+- Additional platform builds (`MacOSX-x86-64`, `Linux-ARM64`, `Windows-ARM64`)
 - Custom accretion disk temperature and emission profiles
 
 Feel free to try it out via `PacletInstall["ArnoudBuzing/EventHorizonLink"]` and share any renders or experiments!

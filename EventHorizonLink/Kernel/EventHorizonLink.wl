@@ -23,17 +23,21 @@ Begin["`Private`"];
 
 $pacletRoot = DirectoryName[$InputFileName, 2];
 
-resolveLibraryPath[] := Module[{found, ext, candidate},
+resolveLibraryPath[] := Module[{found, libName, candidate},
+  found = Quiet[FindLibrary["event_horizon_link"]];
+  If[StringQ[found] && FileExistsQ[found],
+    Return[found]
+  ];
   found = Quiet[FindLibrary["libevent_horizon_link"]];
   If[StringQ[found] && FileExistsQ[found],
     Return[found]
   ];
-  ext = Switch[$OperatingSystem,
-    "MacOSX", "dylib",
-    "Windows", "dll",
-    _, "so"
+  libName = Switch[$OperatingSystem,
+    "MacOSX", "libevent_horizon_link.dylib",
+    "Windows", "event_horizon_link.dll",
+    _, "libevent_horizon_link.so"
   ];
-  candidate = FileNameJoin[{$pacletRoot, "LibraryResources", $SystemID, "libevent_horizon_link." <> ext}];
+  candidate = FileNameJoin[{$pacletRoot, "LibraryResources", $SystemID, libName}];
   If[FileExistsQ[candidate], candidate, $Failed]
 ];
 
