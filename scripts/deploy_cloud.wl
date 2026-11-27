@@ -9,7 +9,11 @@ Print["Connected to: ", $CloudBase, " as ", $WolframID];
 
 slug = "event-horizon-link";
 webDir = FileNameJoin[{Directory[], "web"}];
+onlyNames = If[Length[$CommandLine] > 3, Drop[$CommandLine, 3], {}];
 videoFiles = Sort[FileNames["*.mp4", FileNameJoin[{webDir, "videos"}]]];
+If[Length[onlyNames] > 0,
+  videoFiles = Select[videoFiles, MemberQ[onlyNames, FileNameTake[#]] &]
+];
 
 If[Length[videoFiles] == 0,
   Print["ERROR: No MP4 files found in ", FileNameJoin[{webDir, "videos"}]];

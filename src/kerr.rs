@@ -19,6 +19,8 @@ pub struct KerrRenderParams {
     pub disk_outer: f64,
     pub fov_deg: f64,
     pub show_disk: bool,
+    pub disk_phase: f64,
+    pub hotspot_intensity: f64,
 }
 
 /// Phase-space state in Boyer-Lindquist coordinates using `mu = cos(theta)` and
@@ -276,11 +278,6 @@ fn trace_kerr_pixel_ray(
                 let outer_fade = ((1.0 - u) * 3.0).clamp(0.0, 1.0);
                 let radial = inner_fade * outer_fade * (p.disk_inner / r_hit).powf(1.65);
 
-                // Subtle Keplerian spiral filaments
-                let rings = 0.78
-                    + 0.14 * (r_hit * 2.6 + phi_hit * 2.0).sin()
-                    + 0.08 * (r_hit * 5.8 - phi_hit * 3.0).cos();
-
                 // Exact Kerr circular equatorial Keplerian orbit redshift factor:
                 //   Omega_K = sqrt(M) / (r^(3/2) + a * sqrt(M))
                 //   u^t = (r^(3/2) + a*sqrt(M)) / sqrt(r^3 - 3 M r^2 + 2 a sqrt(M) r^(3/2))
@@ -291,6 +288,12 @@ fn trace_kerr_pixel_ray(
                 let omega_k = sqrt_m / denom_omega;
                 let metric_norm = r_hit * r_hit * r_hit - 3.0 * mass * r_hit * r_hit
                     + 2.0 * a * sqrt_m * r_32;
+
+                // Subtle Keplerian spiral filaments (differentially rotated by disk_phase)
+                let phi_rot = phi_hit - omega_k * p.disk_phase;
+                let rings = 0.78
+                    + 0.14 * (r_hit * 2.6 + phi_rot * 2.0).sin()
+                    + 0.08 * (r_hit * 5.8 - phi_rot * 3.0).cos();
 
                 let g_factor = if metric_norm > 1e-6 {
                     let u_t = denom_omega / metric_norm.sqrt();
@@ -304,8 +307,26 @@ fn trace_kerr_pixel_ray(
                     0.5
                 };
 
-                let brightness = radial * rings * g_factor.powf(2.7) * 1.45;
-                let temp_norm = (0.48 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
+                let mut brightness = radial * rings * g_factor.powf(2.7) * 1.45;
+                let mut temp_norm = (0.48 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
+
+                // Optional orbiting relativistic plasma hot spot near the ISCO
+                if p.hotspot_intensity > 0.0 {
+                    let r_spot = (p.disk_inner * 1.35).min(p.disk_outer * 0.65);
+                    let omega_spot = sqrt_m / (r_spot * r_spot.sqrt() + a * sqrt_m);
+                    let phi_spot = omega_spot * p.disk_phase;
+                    let hx = r_hit * phi_hit.cos();
+                    let hz = r_hit * phi_hit.sin();
+                    let sx = r_spot * phi_spot.cos();
+                    let sz = r_spot * phi_spot.sin();
+                    let dx = hx - sx;
+                    let dz = hz - sz;
+                    let sigma = (0.28 * r_spot).max(0.75 * mass);
+                    let blob = (-(dx * dx + dz * dz) / (2.0 * sigma * sigma)).exp();
+                    let flare = p.hotspot_intensity * blob * g_factor.powf(3.0);
+                    brightness += flare * 2.6;
+                    temp_norm += flare * 0.70;
+                }
                 let rgb = blackbody_rgb(temp_norm, brightness);
 
                 let alpha = (0.82 * inner_fade * outer_fade).clamp(0.0, 0.92);
@@ -427,6 +448,8 @@ mod tests {
             disk_outer: 16.0,
             fov_deg: 45.0,
             show_disk: true,
+            disk_phase: 0.0,
+            hotspot_intensity: 0.0,
         };
         let r_horizon = compute_black_hole_properties(1.0, 0.98).unwrap().outer_horizon;
 
@@ -466,6 +489,8 @@ mod tests {
             disk_outer: 16.0,
             fov_deg: 45.0,
             show_disk: true,
+            disk_phase: 0.0,
+            hotspot_intensity: 0.0,
         };
         let buf = render_kerr_black_hole_image(&p, None);
         assert_eq!(buf.len(), 32 * 24 * 3);

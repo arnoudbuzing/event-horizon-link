@@ -119,3 +119,28 @@ VerificationTest[
   True,
   TestID -> "kerr-background-image-lensing"
 ]
+
+VerificationTest[
+  Module[{pts = TraceMassiveOrbit[1.0, 10.0, 0.0, Sqrt[1.0 / 7.0], "MaxSteps" -> 400, "StepSize" -> 0.2], radii},
+    radii = Norm /@ pts;
+    MatrixQ[pts, NumericQ] && Max[Abs[radii - 10.0]] < 0.01
+  ],
+  True,
+  TestID -> "massive-circular-orbit-exact"
+]
+
+VerificationTest[
+  Head[BlackHoleOrbitPlot[1.0, 14.0, 0.0, 0.295, "MaxSteps" -> 1200]],
+  Graphics,
+  TestID -> "black-hole-orbit-plot-returns-graphics"
+]
+
+VerificationTest[
+  Module[{imgA, imgB},
+    imgA = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.9, "DiskPhase" -> 0.0, "HotSpot" -> 1.5];
+    imgB = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.9, "DiskPhase" -> 15.0, "HotSpot" -> 1.5];
+    ImageQ[imgA] && ImageQ[imgB] && Mean[Flatten[Abs[ImageData[imgA] - ImageData[imgB]]]] > 0.005
+  ],
+  True,
+  TestID -> "kerr-hotspot-diskphase-animates"
+]

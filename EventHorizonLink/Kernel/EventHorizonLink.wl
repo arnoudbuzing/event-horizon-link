@@ -16,6 +16,12 @@ BlackHoleGeodesicPlot::usage =
   "BlackHoleGeodesicPlot[mass] plots a bundle of lensed null geodesics bending around a Schwarzschild black hole.\n" <>
   "BlackHoleGeodesicPlot[mass, impactParameters] plots null geodesics for the specified list of impact parameters.";
 
+TraceMassiveOrbit::usage =
+  "TraceMassiveOrbit[mass, r0, vr0, vphi0] integrates an equatorial Schwarzschild timelike (massive-particle) orbit starting at {r0, 0} with proper-time velocity {vr0, vphi0}, returning a list of {x, y} points.";
+
+BlackHoleOrbitPlot::usage =
+  "BlackHoleOrbitPlot[mass, r0, vr0, vphi0] plots a relativistic massive-particle orbit (perihelion precession, zoom-whirl, or plunge) around a Schwarzschild black hole.";
+
 BlackHoleRender::usage =
   "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild or rotating Kerr black hole with a glowing Doppler-beamed accretion disk. Use \"Spin\" -> a* (in (-1, 1)) for Kerr spacetime.";
 
@@ -100,6 +106,39 @@ $libRenderKerrBlackHoleBgFn := $libRenderKerrBlackHoleBgFn =
       $libraryPath,
       "eh_render_kerr_black_hole_bg",
       {Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer, {Real, 3}},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libTraceMassiveOrbitFn := $libTraceMassiveOrbitFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_trace_massive_orbit",
+      {Real, Real, Real, Real, Integer, Real},
+      {Real, 2}
+    ],
+    $Failed
+  ];
+
+$libRenderBlackHoleExFn := $libRenderBlackHoleExFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_render_black_hole_ex",
+      {Integer, Integer, Real, Real, Real, Real, Real, Real, Integer, Real, Real, {Real, 3}},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libRenderKerrBlackHoleExFn := $libRenderKerrBlackHoleExFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_render_kerr_black_hole_ex",
+      {Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, {Real, 3}},
       {Real, 3}
     ],
     $Failed
@@ -226,6 +265,58 @@ BlackHoleGeodesicPlot[mass_?NumericQ, impactParameters_List, opts : OptionsPatte
     ]
   ];
 
+Options[TraceMassiveOrbit] = {
+  "MaxSteps" -> 4000,
+  "StepSize" -> 0.2
+};
+
+TraceMassiveOrbit[mass_?NumericQ, r0_?NumericQ, vr0_?NumericQ, vphi0_?NumericQ, opts : OptionsPattern[]] :=
+  Module[{fn = $libTraceMassiveOrbitFn, maxSteps, stepSize},
+    If[fn === $Failed,
+      Message[EventHorizonLibraryVersion::nolib, $SystemID];
+      Return[$Failed]
+    ];
+    maxSteps = Round[OptionValue["MaxSteps"]];
+    stepSize = N[OptionValue["StepSize"]];
+    fn[N[mass], N[r0], N[vr0], N[vphi0], maxSteps, stepSize]
+  ];
+
+Options[BlackHoleOrbitPlot] = Join[
+  Options[TraceMassiveOrbit],
+  {
+    ImageSize -> 560,
+    PlotRange -> Automatic,
+    Background -> RGBColor[0.03, 0.04, 0.08]
+  }
+];
+
+BlackHoleOrbitPlot[mass_?NumericQ, r0_?NumericQ, vr0_?NumericQ, vphi0_?NumericQ, opts : OptionsPattern[]] :=
+  Module[{m = N[mass], pts, rHorizon, rPhoton, rISCO, maxExtent, range},
+    pts = TraceMassiveOrbit[m, r0, vr0, vphi0, FilterRules[{opts}, Options[TraceMassiveOrbit]]];
+    If[!MatrixQ[pts, NumericQ], Return[$Failed]];
+    rHorizon = 2.0 * m;
+    rPhoton = 3.0 * m;
+    rISCO = 6.0 * m;
+    maxExtent = Max[12.0 * m, 1.15 * Max[Abs[pts]]];
+    range = Replace[OptionValue[PlotRange], Automatic -> {{-maxExtent, maxExtent}, {-maxExtent, maxExtent}}];
+    Graphics[
+      {
+        {Directive[RGBColor[0.95, 0.78, 0.35], Dashed, Opacity[0.65], AbsoluteThickness[1.1]], Circle[{0, 0}, rPhoton]},
+        {Directive[RGBColor[0.65, 0.72, 0.85], Dotted, Opacity[0.55], AbsoluteThickness[1.0]], Circle[{0, 0}, rISCO]},
+        {Directive[RGBColor[0.40, 0.88, 1.0], Opacity[0.9], AbsoluteThickness[1.5]], Line[pts]},
+        {Directive[RGBColor[1.0, 0.85, 0.35], PointSize[0.016]], Point[First[pts]]},
+        {Directive[Black, EdgeForm[Directive[RGBColor[1.0, 0.65, 0.3], AbsoluteThickness[1.4]]]], Disk[{0, 0}, rHorizon]}
+      },
+      PlotRange -> range,
+      Background -> OptionValue[Background],
+      ImageSize -> OptionValue[ImageSize],
+      Frame -> True,
+      FrameStyle -> Directive[GrayLevel[0.65], 11],
+      FrameLabel -> {"x / M", "y / M"},
+      PlotLabel -> Style["Schwarzschild Relativistic Orbit", White, 13, Bold]
+    ]
+  ];
+
 Options[BlackHoleRender] = {
   ImageSize -> {640, 360},
   "Mass" -> 1.0,
@@ -237,6 +328,8 @@ Options[BlackHoleRender] = {
   "DiskOuterRadius" -> 16.0,
   "FieldOfView" -> 45.0,
   "AccretionDisk" -> True,
+  "DiskPhase" -> 0.0,
+  "HotSpot" -> 0.0,
   "BackgroundImage" -> None
 };
 
@@ -251,7 +344,7 @@ toBackgroundTensor[img_?ImageQ] := Module[{rgb},
 toBackgroundTensor[_] := $Failed;
 
 BlackHoleRender[opts : OptionsPattern[]] := Module[
-  {size, width, height, mass, spin, metric, useKerr, camDist, inc, diskInOpt, diskIn, diskOut, fov, showDisk, bgOpt, bgTensor, props, fn, raw},
+  {size, width, height, mass, spin, metric, useKerr, camDist, inc, diskInOpt, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, bgOpt, bgTensor, props, fn, raw},
   size = OptionValue[ImageSize];
   {width, height} = If[ListQ[size] && Length[size] == 2, Round[size], {Round[size], Round[size * 9 / 16]}];
   mass = N[OptionValue["Mass"]];
@@ -278,6 +371,8 @@ BlackHoleRender[opts : OptionsPattern[]] := Module[
   diskOut = N[OptionValue["DiskOuterRadius"]];
   fov = N[OptionValue["FieldOfView"]];
   showDisk = If[TrueQ[OptionValue["AccretionDisk"]], 1, 0];
+  diskPhase = N[OptionValue["DiskPhase"]];
+  hotSpot = N[OptionValue["HotSpot"]];
   bgOpt = OptionValue["BackgroundImage"];
   bgTensor = toBackgroundTensor[bgOpt];
   If[bgTensor === $Failed,
@@ -286,18 +381,18 @@ BlackHoleRender[opts : OptionsPattern[]] := Module[
   ];
 
   If[useKerr,
-    fn = $libRenderKerrBlackHoleBgFn;
+    fn = $libRenderKerrBlackHoleExFn;
     If[fn === $Failed,
       Message[EventHorizonLibraryVersion::nolib, $SystemID];
       Return[$Failed]
     ];
-    raw = fn[width, height, mass, spin, camDist, inc, diskIn, diskOut, fov, showDisk, bgTensor],
-    fn = $libRenderBlackHoleBgFn;
+    raw = fn[width, height, mass, spin, camDist, inc, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, bgTensor],
+    fn = $libRenderBlackHoleExFn;
     If[fn === $Failed,
       Message[EventHorizonLibraryVersion::nolib, $SystemID];
       Return[$Failed]
     ];
-    raw = fn[width, height, mass, camDist, inc, diskIn, diskOut, fov, showDisk, bgTensor]
+    raw = fn[width, height, mass, camDist, inc, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, bgTensor]
   ];
   If[!ArrayQ[raw, 3], Return[$Failed]];
   Image[raw, "Real", ColorSpace -> "RGB"]

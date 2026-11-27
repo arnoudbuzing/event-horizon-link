@@ -277,8 +277,8 @@
         <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link" target="_blank" rel="noopener">
           GitHub Repository
         </a>
-        <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link/releases/tag/v1.0.9" target="_blank" rel="noopener">
-          Download v1.0.9 (.paclet)
+        <a class="pill-link" href="https://github.com/arnoudbuzing/event-horizon-link/releases/tag/v1.1.0" target="_blank" rel="noopener">
+          Download v1.1.0 (.paclet)
         </a>
       </div>
     </div>
@@ -523,6 +523,152 @@ BlackHoleGeodesicPlot[1.0, ImageSize -&gt; 576]</pre>
   "Inclination" -&gt; 4.0,
   "AccretionDisk" -&gt; False,
   "BackgroundImage" -&gt; checkerboardSkybox
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/prograde_vs_retrograde_split.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Spin Comparison</span>
+          <h2>11. Prograde (+0.98) vs. Retrograde (&minus;0.98) Split-Screen</h2>
+          <p>
+            Side-by-side inclination sweep comparing a prograde accretion disk hugging the horizon at 1.61M against a retrograde disk pushed all the way out to 8.94M by frame dragging.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>ImageAssemble[{{
+  BlackHoleRender[ImageSize -&gt; {288, 324}, "Spin" -&gt; 0.98, "Inclination" -&gt; inc],
+  BlackHoleRender[ImageSize -&gt; {288, 324}, "Spin" -&gt; -0.98, "Inclination" -&gt; inc]
+}}]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/eht_telescope_blur.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Observational Astronomy</span>
+          <h2>12. Event Horizon Telescope (VLBI) Resolution Comparison</h2>
+          <p>
+            Convolving a relativistic raytrace (a* = 0.94, 17&deg; inclination) with a sweeping Gaussian beam reproduces the iconic asymmetric bright crescent observed by radio interferometers like the EHT.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>img = BlackHoleRender["Spin" -&gt; 0.94, "Inclination" -&gt; 17.0];
+Colorize[
+  ColorConvert[GaussianFilter[img, {30, 10}], "Grayscale"],
+  ColorFunction -&gt; "SolarColors"
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/wavefront_caustic.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Wavefront Optics</span>
+          <h2>13. Relativistic Light-Pulse Wavefront &amp; Caustic</h2>
+          <p>
+            A flat pulse of photons sweeping past a Schwarzschild black hole bends sharply near the photon sphere (3M) and folds into a bright gravitational-lensing caustic behind the black hole while inner rays plunge into the horizon.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  TraceNullGeodesic[1.0, b, "StartX" -&gt; 26.0],
+  {b, -11.0, 11.0, 0.5}
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/milky_way_starfield_orbit.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Deep-Space Lensing</span>
+          <h2>14. Milky Way &amp; Star-Cluster Panorama Orbit</h2>
+          <p>
+            Orbiting a spinning Kerr black hole (a* = 0.85) in front of a rich equirectangular nebula and star-cluster panorama stretches background starlight into swirling Einstein rings and inverted mirror images.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.85,
+  "AccretionDisk" -&gt; False,
+  "BackgroundImage" -&gt; milkyWayPanorama
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/orbiting_hotspot_flare.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Time-Evolving Disk</span>
+          <h2>15. Orbiting Relativistic Hot Spot &amp; Secondary Echoes</h2>
+          <p>
+            A glowing plasma flare orbiting near the ISCO of a spinning Kerr black hole (a* = 0.85) flashes brightly via Doppler beaming on the approaching side and casts secondary lensed echoes around the photon ring.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  BlackHoleRender[
+    ImageSize -&gt; {576, 324},
+    "Spin" -&gt; 0.85,
+    "Inclination" -&gt; 20.0,
+    "DiskPhase" -&gt; t,
+    "HotSpot" -&gt; 2.2
+  ],
+  {t, 0, period, period/72}
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/zoom_whirl_orbit.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Timelike Geodesics</span>
+          <h2>16. Relativistic Zoom-Whirl Massive-Particle Orbit</h2>
+          <p>
+            Unlike closed Newtonian ellipses, a massive particle skimming close to the unstable orbit barrier whips multiple times around the black hole before zooming back out in a dramatic relativistic rosette.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, "MaxSteps" -&gt; 3600]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/tidal_disruption.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Tidal Forces</span>
+          <h2>17. Tidal Disruption Event (Spaghettification)</h2>
+          <p>
+            Integrating 180 massive test particles representing a star passing close to a Schwarzschild black hole illustrates tidal stretching into a luminous stream that whips around the horizon and begins wrapping into a disk.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>Table[
+  TraceMassiveOrbit[1.0, 18.0 + dr, -0.18 + dvr, 0.245 + dvp],
+  {180}
 ]</pre>
           </details>
         </div>

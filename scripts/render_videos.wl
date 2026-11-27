@@ -294,4 +294,306 @@ renderSequence["checkerboard_lensing", Function[{k, n},
   ]
 ]];
 
+(* 11. Prograde (+0.98) vs Retrograde (-0.98) Side-by-Side Inclination Sweep *)
+renderSequence["prograde_vs_retrograde_split", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, inc, leftImg, rightImg, halfW = imgW / 2, comp},
+    inc = 35.0 + 30.0 * Cos[phase]; (* 65 deg -> 5 deg -> 65 deg *)
+    leftImg = BlackHoleRender[
+      ImageSize -> {halfW, imgH},
+      "Spin" -> 0.98,
+      "Inclination" -> inc,
+      "CameraDistance" -> 17.5
+    ];
+    rightImg = BlackHoleRender[
+      ImageSize -> {halfW, imgH},
+      "Spin" -> -0.98,
+      "Inclination" -> inc,
+      "CameraDistance" -> 17.5
+    ];
+    comp = ImageAssemble[{{leftImg, rightImg}}];
+    Rasterize[
+      Show[
+        comp,
+        Epilog -> {
+          {Directive[GrayLevel[0.7, 0.5], AbsoluteThickness[1.2]], Line[{{halfW, 0}, {halfW, imgH}}]},
+          Inset[Style["Prograde  a* = +0.98  (ISCO = 1.61 M)", RGBColor[0.45, 0.88, 1.0], 11, Bold, FontFamily -> "Helvetica"], {halfW / 2, imgH - 16}],
+          Inset[Style["Retrograde  a* = -0.98  (ISCO = 8.94 M)", RGBColor[1.0, 0.65, 0.35], 11, Bold, FontFamily -> "Helvetica"], {3 * halfW / 2, imgH - 16}]
+        }
+      ],
+      RasterSize -> {imgW, imgH},
+      ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
+(* 12. EHT Telescope Beam Resolution Comparison (M87*-like inclination 17 deg) *)
+ehtBaseImg := ehtBaseImg = BlackHoleRender[
+  ImageSize -> {imgW / 2, imgH},
+  "Spin" -> 0.94,
+  "Inclination" -> 17.0,
+  "CameraDistance" -> 16.5
+];
+
+renderSequence["eht_telescope_blur", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, sigma, blurred, falseColor, halfW = imgW / 2, comp},
+    sigma = 1.0 + 13.0 * (0.5 * (1.0 - Cos[phase])); (* 1 px -> 14 px -> 1 px *)
+    blurred = GaussianFilter[ehtBaseImg, {3 * Ceiling[sigma], sigma}];
+    falseColor = Colorize[ColorConvert[blurred, "Grayscale"], ColorFunction -> "SolarColors"];
+    comp = ImageAssemble[{{ehtBaseImg, falseColor}}];
+    Rasterize[
+      Show[
+        comp,
+        Epilog -> {
+          {Directive[GrayLevel[0.7, 0.5], AbsoluteThickness[1.2]], Line[{{halfW, 0}, {halfW, imgH}}]},
+          Inset[Style["Relativistic Raytrace (a* = 0.94)", White, 11, Bold, FontFamily -> "Helvetica"], {halfW / 2, imgH - 16}],
+          Inset[Style["VLBI Beam Blur  (\[Sigma] = " <> ToString[NumberForm[sigma, {3, 1}]] <> " px)", RGBColor[1.0, 0.78, 0.35], 11, Bold, FontFamily -> "Helvetica"], {3 * halfW / 2, imgH - 16}]
+        }
+      ],
+      RasterSize -> {imgW, imgH},
+      ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
+(* 13. Relativistic Light-Pulse Wavefront & Caustic Folding *)
+wfImpacts = Range[-11.0, 11.0, 0.5];
+wfTrajs := wfTrajs = Table[
+  TraceNullGeodesic[1.0, b, "StartX" -> 26.0, "MaxSteps" -> 1400, "StepSize" -> 0.22],
+  {b, wfImpacts}
+];
+wfArcLengths := wfArcLengths = Map[
+  Function[{pts}, Prepend[Accumulate[Norm /@ Differences[pts]], 0.0]],
+  wfTrajs
+];
+wfInterp[pts_, arcs_, s_] := Module[{idx, s0, s1, frac},
+  If[s <= 0.0, Return[First[pts]]];
+  If[s >= Last[arcs], Return[Missing["Ended"]]];
+  idx = First[FirstPosition[arcs, x_ /; x >= s, {Length[arcs]}]];
+  If[idx <= 1, Return[First[pts]]];
+  s0 = arcs[[idx - 1]]; s1 = arcs[[idx]];
+  frac = If[s1 > s0, (s - s0) / (s1 - s0), 0.0];
+  pts[[idx - 1]] + frac * (pts[[idx]] - pts[[idx - 1]])
+];
+
+renderSequence["wavefront_caustic", Function[{k, n},
+  Module[{sNow, headPts, trails, validHeads, g},
+    sNow = 56.0 * (k - 1) / n; (* advances smoothly from x = -26 across BH and past caustic *)
+    trails = Table[
+      Module[{pts = wfTrajs[[i]], arcs = wfArcLengths[[i]], captured, keep, pHead, col},
+        captured = Abs[wfImpacts[[i]]] < 3.0 * Sqrt[3.0];
+        col = If[captured, RGBColor[1.0, 0.45, 0.20], RGBColor[0.35, 0.88, 1.0]];
+        pHead = wfInterp[pts, arcs, sNow];
+        keep = Pick[pts, Thread[arcs <= sNow]];
+        If[!MissingQ[pHead], keep = Append[keep, pHead]];
+        If[Length[keep] >= 2,
+          {Directive[col, Opacity[0.38], AbsoluteThickness[1.1]], Line[keep]},
+          {}
+        ]
+      ],
+      {i, Length[wfImpacts]}
+    ];
+    headPts = Table[
+      Module[{p = wfInterp[wfTrajs[[i]], wfArcLengths[[i]], sNow], captured},
+        captured = Abs[wfImpacts[[i]]] < 3.0 * Sqrt[3.0];
+        If[!MissingQ[p], {p, captured}, Nothing]
+      ],
+      {i, Length[wfImpacts]}
+    ];
+    validHeads = First /@ headPts;
+    g = Graphics[
+      Join[
+        trails,
+        {
+          {Directive[RGBColor[0.95, 0.78, 0.35], Dashed, Opacity[0.75], AbsoluteThickness[1.2]], Circle[{0, 0}, 3.0]},
+          {Directive[Black, EdgeForm[Directive[RGBColor[1.0, 0.65, 0.3], AbsoluteThickness[1.5]]]], Disk[{0, 0}, 2.0]},
+          Map[
+            Function[{item},
+              {
+                If[item[[2]], RGBColor[1.0, 0.55, 0.25], RGBColor[0.75, 0.96, 1.0]],
+                PointSize[0.011],
+                Point[item[[1]]]
+              }
+            ],
+            headPts
+          ],
+          Inset[Style["Relativistic Wavefront & Caustic Folding", White, 12, Bold, FontFamily -> "Helvetica"], {-20.5, 10.4}, {-1, 0}]
+        }
+      ],
+      PlotRange -> {{-22.0, 22.0}, {-12.375, 12.375}},
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImagePadding -> 0,
+      PlotRangePadding -> 0,
+      AspectRatio -> imgH / imgW
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
+(* 14. Rich Milky Way & Star-Cluster Panorama Orbiting Behind a Black Hole *)
+milkyWayBase := milkyWayBase = BlockRandom[
+  SeedRandom[42];
+  Rasterize[
+    Graphics[
+      Join[
+        {{RGBColor[0.015, 0.02, 0.05], Rectangle[{0, 0}, {360, 180}]}},
+        (* Diagonal Milky Way nebula bands *)
+        Table[
+          With[{xc = x, yc = 90 + 28 * Sin[(x - 60) * Degree]},
+            {
+              {RGBColor[0.18, 0.28, 0.58, 0.16], Disk[{xc, yc}, 26]},
+              {RGBColor[0.45, 0.30, 0.62, 0.12], Disk[{xc, yc + 6}, 16]},
+              {RGBColor[0.95, 0.65, 0.35, 0.10], Disk[{xc, yc - 3}, 10]},
+              {RGBColor[0.02, 0.02, 0.05, 0.25], Disk[{xc, yc + 1}, 6]}
+            }
+          ],
+          {x, 0, 360, 8}
+        ],
+        (* Dense star field with realistic spectral colors (blue-white, white, gold, orange-red) *)
+        Table[
+          With[{
+            sx = RandomReal[{0, 360}],
+            sy = RandomReal[{5, 175}],
+            sz = RandomReal[{0.35, 1.45}],
+            c = RandomChoice[{
+              RGBColor[0.72, 0.85, 1.0],
+              RGBColor[0.95, 0.97, 1.0],
+              RGBColor[1.0, 0.90, 0.68],
+              RGBColor[1.0, 0.68, 0.45]
+            }]
+          },
+            {c, Disk[{sx, sy}, sz]}
+          ],
+          {900}
+        ],
+        (* Bright star clusters along the galactic plane *)
+        Table[
+          With[{cx = Mod[x0 + RandomVariate[NormalDistribution[0, 4]], 360],
+                cy = 90 + 28 * Sin[(x0 - 60) * Degree] + RandomVariate[NormalDistribution[0, 3.5]]},
+            {RGBColor[0.85, 0.93, 1.0, 0.9], Disk[{cx, cy}, RandomReal[{0.6, 1.7}]]}
+          ],
+          {x0, {45, 135, 195, 280}}, {28}
+        ]
+      ],
+      PlotRange -> {{0, 360}, {0, 180}},
+      PlotRangePadding -> 0,
+      ImagePadding -> 0,
+      AspectRatio -> 1/2
+    ],
+    RasterSize -> {960, 480},
+    ImageSize -> {960, 480}
+  ]
+];
+
+renderSequence["milky_way_starfield_orbit", Function[{k, n},
+  Module[{shiftPx, shiftedSky},
+    shiftPx = Round[960 * (k - 1) / n];
+    shiftedSky = Image[RotateLeft[#, shiftPx] & /@ ImageData[milkyWayBase]];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.85,
+      "Inclination" -> 8.0,
+      "CameraDistance" -> 16.5,
+      "AccretionDisk" -> False,
+      "BackgroundImage" -> shiftedSky
+    ]
+  ]
+]];
+
+(* 15. Orbiting Relativistic Hot Spot / Flare around a Spinning Kerr Black Hole *)
+renderSequence["orbiting_hotspot_flare", Function[{k, n},
+  Module[{a = 0.85, props, rSpot, omegaSpot, period, phase},
+    props = BlackHoleProperties[1.0, a];
+    rSpot = props["ProgradeISCO"] * 1.35;
+    omegaSpot = 1.0 / (rSpot^(3/2) + a);
+    period = 2.0 * Pi / omegaSpot;
+    phase = period * (k - 1) / n; (* exact 1 full orbit -> seamless loop! *)
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> a,
+      "Inclination" -> 20.0,
+      "CameraDistance" -> 17.0,
+      "DiskPhase" -> phase,
+      "HotSpot" -> 2.2
+    ]
+  ]
+]];
+
+(* 16. Relativistic Zoom-Whirl Massive-Particle Orbit *)
+zwOrbit := zwOrbit = TraceMassiveOrbit[1.0, 18.0, 0.0, 0.2335, "MaxSteps" -> 3600, "StepSize" -> 0.14];
+renderSequence["zoom_whirl_orbit", Function[{k, n},
+  Module[{nPts = Length[zwOrbit], idx, trailStart, trailPts, g},
+    idx = Max[2, Round[nPts * k / n]];
+    trailStart = Max[1, idx - 900];
+    trailPts = zwOrbit[[trailStart ;; idx]];
+    g = Graphics[
+      {
+        {Directive[RGBColor[0.95, 0.78, 0.35], Dashed, Opacity[0.65], AbsoluteThickness[1.1]], Circle[{0, 0}, 3.0]},
+        {Directive[RGBColor[0.65, 0.72, 0.85], Dotted, Opacity[0.55], AbsoluteThickness[1.0]], Circle[{0, 0}, 6.0]},
+        {Directive[RGBColor[0.35, 0.85, 1.0], Opacity[0.25], AbsoluteThickness[1.0]], Line[zwOrbit[[1 ;; idx]]]},
+        {Directive[RGBColor[0.45, 0.94, 1.0], Opacity[0.95], AbsoluteThickness[2.2]], Line[trailPts]},
+        {Directive[RGBColor[1.0, 0.92, 0.45], PointSize[0.022]], Point[zwOrbit[[idx]]]},
+        {Directive[Black, EdgeForm[Directive[RGBColor[1.0, 0.65, 0.3], AbsoluteThickness[1.5]]]], Disk[{0, 0}, 2.0]},
+        Inset[Style["Relativistic Zoom-Whirl Orbit (Timelike Geodesic)", White, 12, Bold, FontFamily -> "Helvetica"], {-20.5, 10.6}, {-1, 0}]
+      },
+      PlotRange -> {{-22.0, 22.0}, {-12.375, 12.375}},
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImagePadding -> 0,
+      PlotRangePadding -> 0,
+      AspectRatio -> imgH / imgW
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
+(* 17. Tidal Disruption Event (Spaghettification of a Star Swarm) *)
+tdeSwarm := tdeSwarm = BlockRandom[
+  SeedRandom[7];
+  Table[
+    Module[{dr, dvr, dvp, pts},
+      dr = RandomVariate[NormalDistribution[0, 0.55]];
+      dvr = RandomVariate[NormalDistribution[0, 0.012]];
+      dvp = RandomVariate[NormalDistribution[0, 0.010]];
+      pts = TraceMassiveOrbit[1.0, 18.0 + dr, -0.18 + dvr, 0.245 + dvp, "MaxSteps" -> 1100, "StepSize" -> 0.18];
+      {pts, RandomReal[{0.0, 1.0}]}
+    ],
+    {180}
+  ]
+];
+
+renderSequence["tidal_disruption", Function[{k, n},
+  Module[{stepIdx, dots, g},
+    stepIdx = Max[1, Round[950 * (k - 1) / (n - 1)]];
+    dots = Table[
+      Module[{pts = tdeSwarm[[i, 1]], tint = tdeSwarm[[i, 2]], p, col},
+        If[stepIdx <= Length[pts],
+          p = pts[[stepIdx]];
+          col = Blend[{RGBColor[1.0, 0.45, 0.15], RGBColor[1.0, 0.88, 0.45], RGBColor[0.75, 0.92, 1.0]}, tint];
+          {col, PointSize[0.010], Point[p]},
+          Nothing
+        ]
+      ],
+      {i, Length[tdeSwarm]}
+    ];
+    g = Graphics[
+      Join[
+        {
+          {Directive[RGBColor[0.95, 0.78, 0.35], Dashed, Opacity[0.60], AbsoluteThickness[1.1]], Circle[{0, 0}, 3.0]},
+          {Directive[RGBColor[0.65, 0.72, 0.85], Dotted, Opacity[0.45], AbsoluteThickness[1.0]], Circle[{0, 0}, 6.0]}
+        },
+        dots,
+        {
+          {Directive[Black, EdgeForm[Directive[RGBColor[1.0, 0.65, 0.3], AbsoluteThickness[1.5]]]], Disk[{0, 0}, 2.0]},
+          Inset[Style["Tidal Disruption Event (Spaghettification)", White, 12, Bold, FontFamily -> "Helvetica"], {-20.5, 10.6}, {-1, 0}]
+        }
+      ],
+      PlotRange -> {{-22.0, 22.0}, {-12.375, 12.375}},
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImagePadding -> 0,
+      PlotRangePadding -> 0,
+      AspectRatio -> imgH / imgW
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
 Print["All requested frame sequences rendered successfully."];

@@ -388,6 +388,8 @@ buildSymbolNotebook[<|
       {"\"DiskOuterRadius\"", "16.0", "outer accretion disk radius"},
       {"\"FieldOfView\"", "45.0", "vertical camera field of view in degrees"},
       {"\"AccretionDisk\"", sysLink["True"], "whether to render the relativistic accretion disk"},
+      {"\"DiskPhase\"", "0.0", "coordinate time parameter for differential Keplerian disk rotation and orbiting hot spots"},
+      {"\"HotSpot\"", "0.0", "brightness of an orbiting relativistic plasma flare near the inner disk edge"},
       {"\"BackgroundImage\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox to gravitationally lens behind the black hole"}}
     }]
   },
@@ -402,7 +404,54 @@ buildSymbolNotebook[<|
       {"Text", {"Gravitationally lens a custom equirectangular skybox into an Einstein ring with the accretion disk disabled:"}},
       {"Code", "sky = Rasterize[Graphics[{{RGBColor[0.04, 0.06, 0.14], Rectangle[{0, 0}, {360, 180}]}, {RGBColor[0.35, 0.65, 0.95, 0.6], Table[Line[{{x, 0}, {x, 180}}], {x, 0, 360, 20}], Table[Line[{{0, y}, {360, y}}], {y, 20, 160, 20}]}, {RGBColor[1.0, 0.8, 0.35], Disk[{180, 90}, 8]}}, PlotRange -> {{0, 360}, {0, 180}}, PlotRangePadding -> 0, ImagePadding -> 0, AspectRatio -> 1/2], RasterSize -> {512, 256}]; BlackHoleRender[ImageSize -> {320, 180}, \"Inclination\" -> 0.0, \"AccretionDisk\" -> False, \"BackgroundImage\" -> sky]"}
     }],
-  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleGeodesicPlot", "TraceNullGeodesic", "sys:Image"}
+  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleGeodesicPlot", "TraceNullGeodesic", "BlackHoleOrbitPlot", "sys:Image"}
+|>];
+
+(* 6. TraceMassiveOrbit *)
+buildSymbolNotebook[<|
+  "Symbol" -> "TraceMassiveOrbit",
+  "Usage" -> {
+    {
+      RowBox[{"TraceMassiveOrbit", "[", RowBox[{ti["m"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      {"integrates an equatorial Schwarzschild timelike (massive-particle) orbit starting at ", inline[RowBox[{"{", RowBox[{SubscriptBox[ti["r"], "0"], ",", " ", "0"}], "}"}]], " with proper-time velocity ", inline[RowBox[{"{", RowBox[{SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "}"}]], ", returning a list of ", inline[RowBox[{"{", RowBox[{ti["x"], ",", " ", ti["y"]}], "}"}]], " points."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Massive particles in Schwarzschild spacetime obey the general-relativistic radial equation with an extra attractive ", inline[RowBox[{"-", "3", " ", ti["m"], " ", SuperscriptBox[ti["h"], "2"], "/", SuperscriptBox[ti["r"], "4"]}]], " term beyond Newtonian gravity."}],
+    makeNoteCell[{"This general-relativistic correction produces perihelion precession, zoom-whirl orbits near the unstable circular orbit barrier, and plunges across the event horizon inside the innermost stable circular orbit at ", inline[RowBox[{"6", " ", ti["m"]}]], "."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"MaxSteps\"", "4000", "maximum number of adaptive integration steps"},
+      {"\"StepSize\"", "0.2", "base proper-time step size scaled adaptively by radial distance"}
+    }]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Trace a relativistic precessing orbit and check its final position:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "pts = TraceMassiveOrbit[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 2000]; Dimensions[pts]"}
+    }],
+  "SeeAlso" -> {"BlackHoleOrbitPlot", "TraceNullGeodesic", "BlackHoleProperties", "BlackHoleRender"}
+|>];
+
+(* 7. BlackHoleOrbitPlot *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleOrbitPlot",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleOrbitPlot", "[", RowBox[{ti["m"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      {"plots a relativistic massive-particle orbit around a Schwarzschild black hole of mass ", inline[ti["m"]], "."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Overlays the trajectory from ", inline[pacLink["TraceMassiveOrbit"]], " with the event horizon disk (", inline[RowBox[{"2", " ", ti["m"]}]], "), the dashed photon sphere (", inline[RowBox[{"3", " ", ti["m"]}]], "), and the dotted innermost stable circular orbit (", inline[RowBox[{"6", " ", ti["m"]}]], ")."}],
+    makeNoteCell[{"Accepts all options of ", inline[pacLink["TraceMassiveOrbit"]], " together with ", inline[sysLink["ImageSize"]], ", ", inline[sysLink["PlotRange"]], ", and ", inline[sysLink["Background"]], "."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Plot a relativistic zoom-whirl orbit around a unit-mass Schwarzschild black hole:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 3000, ImageSize -> 420]"}
+    }],
+  "SeeAlso" -> {"TraceMassiveOrbit", "BlackHoleGeodesicPlot", "BlackHoleProperties", "sys:Graphics"}
 |>];
 
 (* Guide page: Guides/EventHorizonLink.nb *)
@@ -453,6 +502,14 @@ guideNB = Notebook[
                   }],
                   "GuideText",
                   CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleOrbitPlot"]], "InlineGuideFunction"],
+                    " \[LongDash] plot relativistic massive-particle orbits including perihelion precession and zoom-whirl trajectories"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
                 ]
               },
               Open
@@ -474,6 +531,14 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["TraceNullGeodesic"]], "InlineGuideFunction"],
                     " \[LongDash] integrate individual equatorial Schwarzschild null geodesics"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["TraceMassiveOrbit"]], "InlineGuideFunction"],
+                    " \[LongDash] integrate equatorial Schwarzschild timelike (massive-particle) geodesics"
                   }],
                   "GuideText",
                   CellID -> nextID[]

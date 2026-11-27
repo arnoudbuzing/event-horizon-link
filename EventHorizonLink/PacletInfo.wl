@@ -5,7 +5,7 @@ PacletObject[
     "Creator" -> "Arnoud Buzing",
     "License" -> "MIT",
     "PublisherID" -> "ArnoudBuzing",
-    "Version" -> "1.0.9",
+    "Version" -> "1.1.0",
     "WolframVersion" -> "14.3+",
     "PrimaryContext" -> "ArnoudBuzing`EventHorizonLink`",
     "Extensions" -> {
@@ -18,6 +18,8 @@ PacletObject[
           "ArnoudBuzing`EventHorizonLink`BlackHoleProperties",
           "ArnoudBuzing`EventHorizonLink`TraceNullGeodesic",
           "ArnoudBuzing`EventHorizonLink`BlackHoleGeodesicPlot",
+          "ArnoudBuzing`EventHorizonLink`TraceMassiveOrbit",
+          "ArnoudBuzing`EventHorizonLink`BlackHoleOrbitPlot",
           "ArnoudBuzing`EventHorizonLink`BlackHoleRender"
         }
       },

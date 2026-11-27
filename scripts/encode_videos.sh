@@ -17,6 +17,13 @@ VIDEOS=(
   retrograde_vs_prograde
   fov_dolly_zoom
   checkerboard_lensing
+  prograde_vs_retrograde_split
+  eht_telescope_blur
+  wavefront_caustic
+  milky_way_starfield_orbit
+  orbiting_hotspot_flare
+  zoom_whirl_orbit
+  tidal_disruption
 )
 
 for name in "${VIDEOS[@]}"; do

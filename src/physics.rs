@@ -215,6 +215,95 @@ pub fn trace_schwarzschild_geodesic(
     points
 }
 
+/// Exact Schwarzschild timelike (massive-particle) geodesic acceleration in 3D Cartesian
+/// coordinates with proper time `tau`:
+///   d^2 r / d tau^2 = -M * r / r^3 - 3 * M * h^2 * r / r^5
+/// where h^2 = |r x v|^2 is a conserved specific angular momentum squared.
+#[inline]
+fn massive_accel(pos: Vec3, mass: f64, h_sq: f64) -> Vec3 {
+    let r2 = pos.norm_sq();
+    let r = r2.sqrt();
+    let r3 = r2 * r;
+    let r5 = r3 * r2;
+    pos.scale(-mass / r3 - 3.0 * mass * h_sq / r5)
+}
+
+#[inline]
+fn massive_rk4_step(pos: Vec3, vel: Vec3, mass: f64, h_sq: f64, dt: f64) -> (Vec3, Vec3) {
+    let k1_p = vel;
+    let k1_v = massive_accel(pos, mass, h_sq);
+
+    let p2 = pos.add(k1_p.scale(0.5 * dt));
+    let v2 = vel.add(k1_v.scale(0.5 * dt));
+    let k2_p = v2;
+    let k2_v = massive_accel(p2, mass, h_sq);
+
+    let p3 = pos.add(k2_p.scale(0.5 * dt));
+    let v3 = vel.add(k2_v.scale(0.5 * dt));
+    let k3_p = v3;
+    let k3_v = massive_accel(p3, mass, h_sq);
+
+    let p4 = pos.add(k3_p.scale(dt));
+    let v4 = vel.add(k3_v.scale(dt));
+    let k4_p = v4;
+    let k4_v = massive_accel(p4, mass, h_sq);
+
+    let next_pos = pos.add(
+        k1_p.add(k2_p.scale(2.0))
+            .add(k3_p.scale(2.0))
+            .add(k4_p)
+            .scale(dt / 6.0),
+    );
+    let next_vel = vel.add(
+        k1_v.add(k2_v.scale(2.0))
+            .add(k3_v.scale(2.0))
+            .add(k4_v)
+            .scale(dt / 6.0),
+    );
+    (next_pos, next_vel)
+}
+
+/// Integrates a 2D equatorial Schwarzschild timelike (massive-particle) orbit.
+/// Starts at `(r0, 0)` with initial proper-time velocity `(v_r0, v_phi0)`.
+/// Reproduces perihelion precession, zoom-whirl orbits, circular orbits, and plunges.
+pub fn trace_massive_orbit(
+    mass: f64,
+    r0: f64,
+    v_r0: f64,
+    v_phi0: f64,
+    max_steps: usize,
+    base_step: f64,
+) -> Vec<f64> {
+    let r_horizon = 2.0 * mass;
+    let r_escape = (r0.abs() * 6.0).max(120.0 * mass);
+
+    let mut pos = Vec3::new(r0, 0.0, 0.0);
+    let mut vel = Vec3::new(v_r0, v_phi0, 0.0);
+    let h_sq = pos.cross(vel).norm_sq();
+
+    let mut points = Vec::with_capacity((max_steps.min(8192) + 1) * 2);
+    points.push(pos.x);
+    points.push(pos.y);
+
+    for _ in 0..max_steps {
+        let r = pos.norm();
+        if r <= r_horizon * 1.015 {
+            break;
+        }
+        if r > r_escape && pos.dot(vel) > 0.0 {
+            break;
+        }
+        let dt = base_step * (r / (8.0 * mass)).clamp(0.12, 2.5);
+        let (next_pos, next_vel) = massive_rk4_step(pos, vel, mass, h_sq, dt);
+        pos = next_pos;
+        vel = next_vel;
+        points.push(pos.x);
+        points.push(pos.y);
+    }
+
+    points
+}
+
 /// Simple deterministic hash for procedural background stars.
 #[inline]
 fn hash_u64(mut x: u64) -> u64 {
@@ -351,6 +440,8 @@ pub struct RenderParams {
     pub disk_outer: f64,
     pub fov_deg: f64,
     pub show_disk: bool,
+    pub disk_phase: f64,
+    pub hotspot_intensity: f64,
 }
 
 /// Traces a single camera ray and returns tone-mapped `[R, G, B]` in `[0, 1]`.
@@ -406,11 +497,13 @@ fn trace_pixel_ray(
                 let outer_fade = ((1.0 - u) * 3.0).clamp(0.0, 1.0);
                 let radial = inner_fade * outer_fade * (p.disk_inner / r_hit).powf(1.65);
 
-                // Subtle Keplerian spiral filaments
+                // Subtle Keplerian spiral filaments (differentially rotated by disk_phase)
                 let phi = hit.z.atan2(hit.x);
+                let omega_k = (mass / (r_hit * r_hit * r_hit)).sqrt();
+                let phi_rot = phi - omega_k * p.disk_phase;
                 let rings = 0.78
-                    + 0.14 * (r_hit * 2.6 + phi * 2.0).sin()
-                    + 0.08 * (r_hit * 5.8 - phi * 3.0).cos();
+                    + 0.14 * (r_hit * 2.6 + phi_rot * 2.0).sin()
+                    + 0.08 * (r_hit * 5.8 - phi_rot * 3.0).cos();
 
                 // Relativistic Doppler beaming (prograde Keplerian orbit in x-z plane)
                 let v_orb = (mass / r_hit).sqrt().min(0.65);
@@ -422,8 +515,24 @@ fn trace_pixel_ray(
                 let grav_redshift = (1.0 - r_horizon / r_hit).max(0.05).sqrt();
                 let g_factor = (doppler * grav_redshift).clamp(0.25, 2.6);
 
-                let brightness = radial * rings * g_factor.powf(2.6) * 1.45;
-                let temp_norm = (0.45 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
+                let mut brightness = radial * rings * g_factor.powf(2.6) * 1.45;
+                let mut temp_norm = (0.45 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
+
+                // Optional orbiting relativistic plasma hot spot near the inner disk edge
+                if p.hotspot_intensity > 0.0 {
+                    let r_spot = p.disk_inner * 1.18;
+                    let omega_spot = (mass / (r_spot * r_spot * r_spot)).sqrt();
+                    let phi_spot = omega_spot * p.disk_phase;
+                    let sx = r_spot * phi_spot.cos();
+                    let sz = r_spot * phi_spot.sin();
+                    let dx = hit.x - sx;
+                    let dz = hit.z - sz;
+                    let sigma = 0.22 * r_spot;
+                    let blob = (-(dx * dx + dz * dz) / (2.0 * sigma * sigma)).exp();
+                    let flare = p.hotspot_intensity * blob * g_factor.powf(3.0);
+                    brightness += flare * 2.4;
+                    temp_norm += flare * 0.65;
+                }
                 let rgb = blackbody_rgb(temp_norm, brightness);
 
                 let alpha = (0.82 * inner_fade * outer_fade).clamp(0.0, 0.92);
@@ -564,10 +673,26 @@ mod tests {
             disk_outer: 16.0,
             fov_deg: 45.0,
             show_disk: true,
+            disk_phase: 0.0,
+            hotspot_intensity: 0.0,
         };
         let buf = render_black_hole_image(&params, None);
         assert_eq!(buf.len(), 32 * 24 * 3);
         assert!(buf.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    }
+
+    #[test]
+    fn massive_circular_orbit_conserves_radius() {
+        // Exact Schwarzschild circular orbit at r = 10M has v_phi = sqrt(M / (r - 3M)) = sqrt(1/7)
+        let r0 = 10.0;
+        let v_phi = (1.0_f64 / 7.0).sqrt();
+        let pts = trace_massive_orbit(1.0, r0, 0.0, v_phi, 600, 0.2);
+        let n = pts.len() / 2;
+        assert!(n > 500);
+        for i in 0..n {
+            let r = (pts[2 * i].powi(2) + pts[2 * i + 1].powi(2)).sqrt();
+            assert!((r - r0).abs() < 1e-3, "radius drifted to {} at step {}", r, i);
+        }
     }
 
     #[test]
@@ -588,6 +713,8 @@ mod tests {
             disk_outer: 16.0,
             fov_deg: 45.0,
             show_disk: false,
+            disk_phase: 0.0,
+            hotspot_intensity: 0.0,
         };
         let buf = render_black_hole_image(&params, Some(tex));
         assert_eq!(buf.len(), 24 * 16 * 3);
