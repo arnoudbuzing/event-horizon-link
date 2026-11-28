@@ -592,6 +592,118 @@ buildSymbolNotebook[<|
   "SeeAlso" -> {"BlackHoleRender", "BinaryBlackHoleRender", "sys:Image"}
 |>];
 
+(* 13. BlackHolePolarizationPlot *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHolePolarizationPlot",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHolePolarizationPlot", "[", "]"}],
+      {"renders an Event Horizon Telescope style polarized synchrotron intensity and EVPA swirl map in Kerr spacetime."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Parallel-transports synchrotron polarization vectors from an equatorial magnetized accretion disk to a distant observer using the exact Walker-Penrose constant along Kerr null geodesics."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Spin\"", "0.90", "dimensionless Kerr spin parameter"},
+      {"\"Inclination\"", "70.0", "observer elevation angle above the equatorial plane in degrees"},
+      {"\"MagneticField\"", "\"Helical\"", {"fluid-frame magnetic field geometry (", inline["\"Toroidal\""], ", ", inline["\"Radial\""], ", ", inline["\"Vertical\""], ", or ", inline["\"Helical\""], ")"}},
+      {"\"BlurRadius\"", "1.5", "Gaussian VLBI beam smoothing radius in pixels"},
+      {"\"ReturnStokes\"", sysLink["False"], "if True, returns raw Stokes I, Q, U arrays instead of a rendered graphic"}
+    }]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Visualize EHT-style polarization swirl ticks for a helical magnetic field:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHolePolarizationPlot[ImageSize -> 360, \"Resolution\" -> {140, 140}, \"MagneticField\" -> \"Helical\"]"}
+    }],
+  "SeeAlso" -> {"BlackHoleRender", "BlackHoleSpectrumPlot", "BlackHoleProperties"}
+|>];
+
+(* 14. BlackHoleSpectrum *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleSpectrum",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleSpectrum", "[", RowBox[{ti["a"], ",", " ", ti["inc"]}], "]"}],
+      {"computes a relativistically broadened accretion disk emission line profile ", inline[RowBox[{"{", RowBox[{ti["energyKeV"], ",", " ", ti["flux"]}], "}"}]], "."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Integrates exact gravitational redshift and Doppler beaming factors across a Kerr or Kerr-Newman accretion disk to produce broadened fluorescent iron K-alpha line profiles."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Compare line flux in the relativistic red wing for a* = 0.98:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "Dimensions[BlackHoleSpectrum[0.98, 35.0, \"Bins\" -> 100, \"Resolution\" -> 120]]"}
+    }],
+  "SeeAlso" -> {"BlackHoleSpectrumPlot", "BlackHoleRender", "BlackHoleProperties"}
+|>];
+
+(* 15. BlackHoleSpectrumPlot *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleSpectrumPlot",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleSpectrumPlot", "[", RowBox[{ti["a"], ",", " ", ti["inc"]}], "]"}],
+      "plots a relativistically broadened 6.4 keV Fe K-alpha X-ray emission line profile."
+    },
+    {
+      RowBox[{"BlackHoleSpectrumPlot", "[", RowBox[{RowBox[{"{", RowBox[{SubscriptBox[ti["a"], "1"], ",", " ", SubscriptBox[ti["a"], "2"], ",", " ", "\[Ellipsis]"}], "}"}], ",", " ", ti["inc"]}], "]"}],
+      "overlays broadened emission line profiles across multiple dimensionless black hole spins."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Higher spin brings the inner stable orbit closer to the event horizon, creating a prominent low-energy redshifted tail below 6.4 keV."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Overlay 6.4 keV Fe K-alpha line profiles for Schwarzschild (0.0) and rapidly spinning Kerr (0.98) black holes:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHoleSpectrumPlot[{0.0, 0.98}, 35.0, \"Resolution\" -> 120, ImageSize -> 420]"}
+    }],
+  "SeeAlso" -> {"BlackHoleSpectrum", "BlackHolePolarizationPlot", "BlackHoleRender"}
+|>];
+
+(* 16. TraceTidalDisruption *)
+buildSymbolNotebook[<|
+  "Symbol" -> "TraceTidalDisruption",
+  "Usage" -> {
+    {
+      RowBox[{"TraceTidalDisruption", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      "integrates a 3D cloud of stellar test particles undergoing relativistic tidal disruption in Kerr spacetime."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Evolves a spherical cluster of free-falling test particles through Boyer-Lindquist Kerr geodesics, returning a 3D coordinate tensor across proper-time snapshots."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Integrate a tidal disruption sequence and inspect tensor dimensions:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "Dimensions[TraceTidalDisruption[1.0, 0.95, 16.0, 1.25, -0.22, 0.09, 0.23, \"Particles\" -> 60, \"Snapshots\" -> 12]]"}
+    }],
+  "SeeAlso" -> {"BlackHoleTidalPlot3D", "TraceKerrOrbit", "BlackHoleOrbitPlot3D"}
+|>];
+
+(* 17. BlackHoleTidalPlot3D *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleTidalPlot3D",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleTidalPlot3D", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+      "renders a 3D visualization of a star being tidally disrupted around a rotating Kerr black hole and its ergosphere."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Displays the Kerr event horizon, translucent oblate ergosphere boundary, and the tidally stretched debris cloud."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Visualize a tidally stretched star wrapping past a rotating Kerr black hole:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 16.0, 1.25, -0.22, 0.09, 0.23, \"Particles\" -> 90, \"Snapshots\" -> 36, ImageSize -> 360]"}
+    }],
+  "SeeAlso" -> {"TraceTidalDisruption", "BlackHoleOrbitPlot3D", "TraceKerrOrbit"}
+|>];
+
 (* Guide page: Guides/EventHorizonLink.nb *)
 guideURI = pacletName <> "/guide/" <> pacletShort;
 guideNB = Notebook[
@@ -645,6 +757,30 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["WormholeRender"]], "InlineGuideFunction"],
                     " \[LongDash] raytrace a traversable Morris-Thorne wormhole connecting two distinct skies"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHolePolarizationPlot"]], "InlineGuideFunction"],
+                    " \[LongDash] render EHT-style polarized synchrotron intensity and EVPA swirl maps"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleSpectrumPlot"]], "InlineGuideFunction"],
+                    " \[LongDash] plot relativistically broadened 6.4 keV Fe K-alpha X-ray emission line profiles"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleTidalPlot3D"]], "InlineGuideFunction"],
+                    " \[LongDash] visualize 3D stellar tidal disruption and spaghettification around a Kerr black hole"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -717,6 +853,22 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["TraceKerrOrbit"]], "InlineGuideFunction"],
                     " \[LongDash] integrate 3D Kerr timelike geodesics exhibiting Lense-Thirring precession"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleSpectrum"]], "InlineGuideFunction"],
+                    " \[LongDash] compute relativistically broadened emission line spectra"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["TraceTidalDisruption"]], "InlineGuideFunction"],
+                    " \[LongDash] integrate 3D stellar particle clouds undergoing Kerr tidal disruption"
                   }],
                   "GuideText",
                   CellID -> nextID[]

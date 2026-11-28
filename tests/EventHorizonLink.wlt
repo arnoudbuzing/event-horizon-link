@@ -1,6 +1,6 @@
 VerificationTest[
   EventHorizonLibraryVersion[],
-  130,
+  140,
   TestID -> "library-version-loads"
 ]
 
@@ -240,4 +240,39 @@ VerificationTest[
   ],
   True,
   TestID -> "equirectangular-and-stereo-renders"
+]
+
+VerificationTest[
+  Module[{pol, stokes},
+    pol = BlackHolePolarizationPlot[ImageSize -> {200, 200}, "Resolution" -> {80, 80}, "MagneticField" -> "Helical"];
+    stokes = BlackHolePolarizationPlot["Resolution" -> {48, 48}, "ReturnStokes" -> True];
+    MatchQ[Head[pol], Graphics | Image] &&
+    AssociationQ[stokes] &&
+    Dimensions[stokes["I"]] === {48, 48}
+  ],
+  True,
+  TestID -> "eht-polarization-swirl-plot"
+]
+
+VerificationTest[
+  Module[{spec0, spec98, plt, red0, red98},
+    spec0 = BlackHoleSpectrum[0.0, 35.0, "Bins" -> 60, "Resolution" -> 64];
+    spec98 = BlackHoleSpectrum[0.98, 35.0, "Bins" -> 60, "Resolution" -> 64];
+    plt = BlackHoleSpectrumPlot[{0.0, 0.98}, 35.0, "Bins" -> 60, "Resolution" -> 64];
+    red0 = Total[Select[spec0, #[[1]] < 3.6 &][[All, 2]]];
+    red98 = Total[Select[spec98, #[[1]] < 3.6 &][[All, 2]]];
+    MatrixQ[spec98, NumericQ] && Length[spec98] == 60 && red98 > red0 && Head[plt] === Legended
+  ],
+  True,
+  TestID -> "relativistic-xray-line-profile"
+]
+
+VerificationTest[
+  Module[{seq, plot3d},
+    seq = TraceTidalDisruption[1.0, 0.9, 14.0, 1.35, -0.18, 0.08, 0.25, "Particles" -> 40, "Snapshots" -> 8, "StepsPerSnapshot" -> 12];
+    plot3d = BlackHoleTidalPlot3D[1.0, 0.9, 14.0, 1.35, -0.18, 0.08, 0.25, "Particles" -> 40, "Snapshots" -> 8, "StepsPerSnapshot" -> 12];
+    ArrayQ[seq, 3, NumericQ] && Dimensions[seq] === {8, 40, 3} && Head[plot3d] === Graphics3D
+  ],
+  True,
+  TestID -> "tidal-disruption-3d-cloud"
 ]

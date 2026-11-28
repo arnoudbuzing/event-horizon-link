@@ -4,17 +4,23 @@ mod binary;
 mod kerr;
 mod library_link;
 pub mod physics;
+mod polarization;
 mod wormhole;
 
 use binary::{render_binary_black_hole_image, BinaryRenderParams};
 use kerr::{
     compute_kerr_newman_shadow_curve, compute_kerr_shadow_curve, render_kerr_black_hole_image,
-    trace_kerr_orbit_3d, KerrRenderParams, ProjectionMode, RenderMode, StereoMode,
+    trace_kerr_orbit_3d, trace_kerr_tidal_disruption, KerrRenderParams, ProjectionMode, RenderMode,
+    StereoMode,
 };
 use library_link::*;
 use physics::{
     compute_black_hole_properties, compute_kerr_newman_properties, render_black_hole_image,
     trace_massive_orbit, trace_schwarzschild_geodesic, BackgroundTexture, RenderParams,
+};
+use polarization::{
+    compute_kerr_line_profile, render_kerr_polarization_stokes, MagneticFieldMode,
+    PolarizationRenderParams,
 };
 use wormhole::{render_wormhole_image, WormholeRenderParams};
 
@@ -40,7 +46,7 @@ pub unsafe extern "C" fn eh_library_version(
     _args: *const MArgument,
     res: MArgument,
 ) -> errcode_t {
-    res.set_integer(130); // v1.3.0 -> 130
+    res.set_integer(140); // v1.4.0 -> 140
     LIBRARY_NO_ERROR
 }
 
@@ -1223,6 +1229,200 @@ pub unsafe extern "C" fn eh_render_wormhole(
     let dims = [height, width, 3];
 
     match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders EHT-style Stokes `(I, Q, U)` synchrotron map via Walker-Penrose parallel transport.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_kerr_polarization(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 10 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let spin_dimless = (*args.add(3)).get_real();
+    let camera_distance = (*args.add(4)).get_real();
+    let inclination_deg = (*args.add(5)).get_real();
+    let disk_inner = (*args.add(6)).get_real();
+    let disk_outer = (*args.add(7)).get_real();
+    let fov_deg = (*args.add(8)).get_real();
+    let field_mode = MagneticFieldMode::from_i64((*args.add(9)).get_integer());
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || spin_dimless.abs() >= 0.9999
+        || disk_outer <= disk_inner
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let props = match compute_kerr_newman_properties(mass, spin_dimless, 0.0) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+    if camera_distance <= props.outer_horizon * 1.1 || disk_inner <= props.outer_horizon * 1.01 {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let params = PolarizationRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        spin_dimless,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        field_mode,
+    };
+
+    let buf = render_kerr_polarization_stokes(&params);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Computes a relativistically broadened emission line profile `{{g, flux}, ...}`.
+/// Signature: `{Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, Integer} -> {Real, 2}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_kerr_line_profile(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 11 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let charge_dimless = (*args.add(2)).get_real();
+    let inclination_deg = (*args.add(3)).get_real();
+    let disk_inner = (*args.add(4)).get_real();
+    let disk_outer = (*args.add(5)).get_real();
+    let emissivity_index = (*args.add(6)).get_real();
+    let n_bins = (*args.add(7)).get_integer();
+    let g_min = (*args.add(8)).get_real();
+    let g_max = (*args.add(9)).get_real();
+    let resolution = (*args.add(10)).get_integer();
+
+    if !mass.is_finite()
+        || mass <= 0.0
+        || spin_dimless * spin_dimless + charge_dimless * charge_dimless >= 0.9999
+        || disk_outer <= disk_inner
+        || n_bins < 16
+        || g_max <= g_min
+        || resolution < 32
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let pts = compute_kerr_line_profile(
+        mass,
+        spin_dimless,
+        charge_dimless,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        emissivity_index,
+        n_bins as usize,
+        g_min,
+        g_max,
+        resolution as usize,
+    );
+    let n_pts = (pts.len() / 2) as mint;
+    let dims = [n_pts, 2];
+
+    match create_real_tensor(lib_data, &dims, &pts) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Integrates a 3D cloud of stellar test particles undergoing Kerr tidal disruption.
+/// Signature: `{Real, Real, Real, Real, Real, Real, Real, Real, Integer, Integer, Integer, Real} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_trace_tidal_disruption(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 12 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let r0 = (*args.add(2)).get_real();
+    let theta0 = (*args.add(3)).get_real();
+    let vr0 = (*args.add(4)).get_real();
+    let vtheta0 = (*args.add(5)).get_real();
+    let vphi0 = (*args.add(6)).get_real();
+    let star_radius = (*args.add(7)).get_real();
+    let n_particles = (*args.add(8)).get_integer();
+    let n_snapshots = (*args.add(9)).get_integer();
+    let steps_per_snapshot = (*args.add(10)).get_integer();
+    let dt_proper = (*args.add(11)).get_real();
+
+    if !mass.is_finite()
+        || mass <= 0.0
+        || spin_dimless.abs() >= 0.9999
+        || r0 <= 2.2 * mass
+        || star_radius <= 0.0
+        || n_particles < 12
+        || n_snapshots < 2
+        || steps_per_snapshot < 1
+        || dt_proper <= 0.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let np = (n_particles as usize).clamp(12, 2000);
+    let ns = (n_snapshots as usize).clamp(2, 500);
+    let out = trace_kerr_tidal_disruption(
+        mass,
+        spin_dimless,
+        r0,
+        theta0,
+        vr0,
+        vtheta0,
+        vphi0,
+        star_radius,
+        np,
+        ns,
+        steps_per_snapshot as usize,
+        dt_proper,
+    );
+    let dims = [ns as mint, np as mint, 3];
+
+    match create_real_tensor(lib_data, &dims, &out) {
         Ok(tensor) => {
             res.set_mtensor(tensor);
             LIBRARY_NO_ERROR

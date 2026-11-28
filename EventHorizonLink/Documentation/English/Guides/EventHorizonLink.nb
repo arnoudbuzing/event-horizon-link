@@ -10,10 +10,10 @@
 NotebookFileLineBreakTest
 NotebookFileLineBreakTest
 NotebookDataPosition[       154,          7]
-NotebookDataLength[     10780,        289]
-NotebookOptionsPosition[      7654,        220]
-NotebookOutlinePosition[      8327,        242]
-CellTagsIndexPosition[      8284,        239]
+NotebookDataLength[     13564,        362]
+NotebookOptionsPosition[      9864,        283]
+NotebookOutlinePosition[     10537,        305]
+CellTagsIndexPosition[     10494,        302]
 WindowFrame->Normal*)
 
 (* Beginning of Notebook Content *)
@@ -21,46 +21,46 @@ Notebook[{
 
 Cell[CellGroupData[{
 Cell["Categorization", "CategorizationSection",
- CellID->104607,ExpressionUUID->"6b950a75-e564-4914-9c4b-1b447ea1db90"],
+ CellID->106256,ExpressionUUID->"c2c3a727-50ef-43f6-8fc6-bb29c9451cf8"],
 
 Cell["Guide", "Categorization",
  CellLabel->"Entity Type",
- CellID->104624,ExpressionUUID->"b8805640-2343-4b53-9b3d-1e47c15447e6"],
+ CellID->106273,ExpressionUUID->"4ca83748-f04d-4118-98dc-0ca1f26142a4"],
 
 Cell["ArnoudBuzing/EventHorizonLink", "Categorization",
  CellLabel->"Paclet Name",
- CellID->104641,ExpressionUUID->"537fa77e-d347-4313-8940-66656e769918"],
+ CellID->106290,ExpressionUUID->"fc2fd8fc-c18a-486e-80a9-7b4762e0b0b4"],
 
 Cell["ArnoudBuzing`EventHorizonLink`", "Categorization",
  CellLabel->"Context",
- CellID->104658,ExpressionUUID->"9e034cc2-59d0-4d1a-a556-6b238c8f0fdb"],
+ CellID->106307,ExpressionUUID->"c5ccb649-913a-4dda-9e7f-4a7013b93ce3"],
 
 Cell["ArnoudBuzing/EventHorizonLink/guide/EventHorizonLink", "Categorization",
  CellLabel->"URI",
- CellID->104675,ExpressionUUID->"173d7232-5efa-461d-bc42-b2378ccd74ab"]
+ CellID->106324,ExpressionUUID->"32728090-95f8-4cdc-930a-a3ef1e5ee3d3"]
 }, Closed]],
 
 Cell[CellGroupData[{
 
 Cell["EventHorizonLink", "GuideTitle",
- CellID->104692,ExpressionUUID->"b436c2f6-7d03-4624-972a-458595fbc9c3"],
+ CellID->106341,ExpressionUUID->"3c66ea7d-1075-4c66-9786-86c99485fb5a"],
 
 Cell[TextData[{
  "The ",
  Cell[BoxData[
  "EventHorizonLink"], "InlineFormula",ExpressionUUID->
-  "fc78f13d-22eb-4a7b-8696-fa34c7e2abf8"],
+  "056018db-3b75-43f5-b5ec-2edef3d60ae3"],
  " paclet brings fast relativistic black hole simulations directly into the \
 Wolfram Language, letting you interactively explore Schwarzschild and \
 rotating Kerr spacetimes, trace gravitationally lensed light rays, and \
 visualize Doppler-beamed accretion disks and Einstein rings."
 }], "GuideAbstract",
- CellID->104709,ExpressionUUID->"8830eac1-822f-4200-aa42-3ab04e1e17f0"],
+ CellID->106358,ExpressionUUID->"9d4a8b0e-20ef-4243-a19b-63fea9c82ccd"],
 
 Cell[CellGroupData[{
 
 Cell["Relativistic Visualization", "GuideFunctionsSubsection",
- CellID->104726,ExpressionUUID->"d5849e0b-7d72-4518-adbd-2566c8e8bd3b"],
+ CellID->106375,ExpressionUUID->"3d3bcdd8-5a68-4287-9933-4de14757629e"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -68,11 +68,11 @@ Cell[TextData[{
    BaseStyle->"Link",
    ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleRender"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "f2ffafe9-8cd4-402f-a606-9dae5d2b0a86"],
+  "646e8fdb-9302-42ff-86e4-9d226a8177d2"],
  " \[LongDash] raytrace Schwarzschild and rotating Kerr black holes with \
 accretion disks, polar jets, and diagnostic maps"
 }], "GuideText",
- CellID->104743,ExpressionUUID->"1f9cc5e7-52db-4515-805f-5d847960a98c"],
+ CellID->106392,ExpressionUUID->"3a7525bf-54dc-40da-b6b0-73494e6c1a0a"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -81,11 +81,11 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BinaryBlackHoleRender"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "d9031f91-44f5-428f-99a6-7818397c1645"],
+  "35202100-92d4-46d6-b960-c224fb1b7689"],
  " \[LongDash] raytrace orbiting binary black holes with eyebrow shadows and \
 circumbinary disks"
 }], "GuideText",
- CellID->104760,ExpressionUUID->"a0e52e27-490e-45f3-a235-f5ece7e37e7b"],
+ CellID->106409,ExpressionUUID->"59f0f4e7-cca3-4593-bf6f-2d1c5f89e790"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -93,11 +93,50 @@ Cell[TextData[{
    BaseStyle->"Link",
    ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/WormholeRender"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "9b7ad2b0-7e5f-4e9e-be51-2a3817f04a17"],
+  "a9dad68c-7a24-4c50-928d-58b83d40bf20"],
  " \[LongDash] raytrace a traversable Morris-Thorne wormhole connecting two \
 distinct skies"
 }], "GuideText",
- CellID->104777,ExpressionUUID->"4a770480-9212-4c2e-885a-d998c44d8e88"],
+ CellID->106426,ExpressionUUID->"d9a8ccbd-d5fe-419f-ace8-84adef89fd89"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHolePolarizationPlot",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHolePolarizationPlot"]], 
+  "InlineGuideFunction",ExpressionUUID->
+  "0ebcf5d2-a739-4e2f-a2d7-2ea6ff42fec5"],
+ " \[LongDash] render EHT-style polarized synchrotron intensity and EVPA \
+swirl maps"
+}], "GuideText",
+ CellID->106443,ExpressionUUID->"f960a00f-80d9-467d-b86a-96b758d84d7a"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHoleSpectrumPlot",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleSpectrumPlot"]], 
+  "InlineGuideFunction",ExpressionUUID->
+  "c5f96325-3dcf-4345-88e9-478b3c3d1def"],
+ " \[LongDash] plot relativistically broadened 6.4 keV Fe K-alpha X-ray \
+emission line profiles"
+}], "GuideText",
+ CellID->106460,ExpressionUUID->"42584b55-b430-4dd5-aae1-d5afb9971cd8"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHoleTidalPlot3D",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleTidalPlot3D"]], 
+  "InlineGuideFunction",ExpressionUUID->
+  "da6ff811-a668-420f-83b5-409ea59a2443"],
+ " \[LongDash] visualize 3D stellar tidal disruption and spaghettification \
+around a Kerr black hole"
+}], "GuideText",
+ CellID->106477,ExpressionUUID->"7af09264-1e0c-4852-8e68-ebbbfc38213e"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -106,11 +145,11 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleGeodesicPlot"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "1b34855e-4d1c-42fd-8926-11d2ded4e56a"],
+  "50b9b67b-ecc0-46c1-a31e-9b72badf242f"],
  " \[LongDash] plot gravitationally lensed null geodesic bundles around an \
 event horizon and photon sphere"
 }], "GuideText",
- CellID->104794,ExpressionUUID->"4af3ed27-f7f0-42ff-a107-d93fa71897cc"],
+ CellID->106494,ExpressionUUID->"35af887e-6620-4201-a9e8-fbeda4cc23de"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -119,11 +158,11 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleOrbitPlot"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "0aac5754-8c99-414a-b8c1-0ca73c967503"],
+  "f86d861d-df5d-4ebc-a9e1-bc32522d07f2"],
  " \[LongDash] plot relativistic massive-particle orbits including perihelion \
 precession and zoom-whirl trajectories"
 }], "GuideText",
- CellID->104811,ExpressionUUID->"d6d5f7f9-69ae-4f3b-909d-62589376330b"],
+ CellID->106511,ExpressionUUID->"0cb7b73d-ca38-4d95-bbb1-16eb112fca83"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -132,17 +171,17 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleOrbitPlot3D"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "87a4d163-15d7-4c72-b952-aa2bb267cfe4"],
+  "eb60bcdc-b2f7-4cd6-9ee0-4a1a1348a28b"],
  " \[LongDash] render 3D precessing Kerr orbits with the event horizon and \
 oblate ergosphere"
 }], "GuideText",
- CellID->104828,ExpressionUUID->"8b871d3d-a86b-48e3-a1e3-63f79c53452b"]
+ CellID->106528,ExpressionUUID->"b03f14e1-135c-4d7f-9dee-17aadb25cdc5"]
 }, Open  ]],
 
 Cell[CellGroupData[{
 
 Cell["Geodesic Integration & Metric Properties", "GuideFunctionsSubsection",
- CellID->104845,ExpressionUUID->"417648a2-6b79-4167-a92d-bbc50d289c8d"],
+ CellID->106545,ExpressionUUID->"22c29c7a-8984-4d55-87e3-572c198b0ae9"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -151,11 +190,11 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleProperties"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "526125d6-593e-45ed-b66a-64338e3eb049"],
+  "5c7455d7-02bd-424f-9e19-03d2904a65dc"],
  " \[LongDash] compute exact Kerr and Schwarzschild horizons, photon orbits, \
 ergosphere, and ISCO radii"
 }], "GuideText",
- CellID->104862,ExpressionUUID->"bb23f2a3-f7e3-41a5-92f1-a05649216994"],
+ CellID->106562,ExpressionUUID->"18baac60-a7a6-46ae-a123-d444a833e6bc"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -164,10 +203,10 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleShadowCurve"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "95905b02-8e72-4669-b964-966219347372"],
+  "89741fcd-988d-403c-a1ca-57c32a784e27"],
  " \[LongDash] compute Bardeen's exact analytical Kerr shadow boundary"
 }], "GuideText",
- CellID->104879,ExpressionUUID->"402251c9-8862-45a6-985a-7be7cdc4acef"],
+ CellID->106579,ExpressionUUID->"4aa1dd49-bba4-48ae-be73-38a40453b0ec"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -175,10 +214,10 @@ Cell[TextData[{
    BaseStyle->"Link",
    ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/TraceNullGeodesic"]],
    "InlineGuideFunction",ExpressionUUID->
-  "d4241904-4b09-454f-a0ab-027ade69fe61"],
+  "a2a8d25f-6140-402b-9447-bc4afd9ec1ea"],
  " \[LongDash] integrate individual equatorial Schwarzschild null geodesics"
 }], "GuideText",
- CellID->104896,ExpressionUUID->"b52ae439-4acf-4663-b353-4f2195ed120b"],
+ CellID->106596,ExpressionUUID->"0eae5eea-48e0-4c0c-a2e3-f8aa6d59ec2e"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -186,11 +225,11 @@ Cell[TextData[{
    BaseStyle->"Link",
    ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/TraceMassiveOrbit"]],
    "InlineGuideFunction",ExpressionUUID->
-  "aa852a52-47b6-43d1-a254-ae9a4224ac8b"],
+  "b2366b76-a9bb-487d-aed4-79c80daef4d6"],
  " \[LongDash] integrate equatorial Schwarzschild timelike (massive-particle) \
 geodesics"
 }], "GuideText",
- CellID->104913,ExpressionUUID->"b91435a0-0175-437c-b3c2-e6cacf81e606"],
+ CellID->106613,ExpressionUUID->"d0f2e93c-f52d-4bc4-81a8-aa9e2cf6bae6"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -198,11 +237,35 @@ Cell[TextData[{
    BaseStyle->"Link",
    ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/TraceKerrOrbit"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "42c95233-fb40-49b4-865d-b68ad363e24e"],
+  "d679a179-a226-424e-852d-ab2ed7d1703c"],
  " \[LongDash] integrate 3D Kerr timelike geodesics exhibiting Lense-Thirring \
 precession"
 }], "GuideText",
- CellID->104930,ExpressionUUID->"335e7d29-65c5-4bee-ab8e-bf75931dc577"],
+ CellID->106630,ExpressionUUID->"1955a4db-9fbb-4882-b9ba-d199a1b1b231"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHoleSpectrum",
+   BaseStyle->"Link",
+   ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleSpectrum"]],
+   "InlineGuideFunction",ExpressionUUID->
+  "2a15ee05-9903-482a-b63f-9382c885b15b"],
+ " \[LongDash] compute relativistically broadened emission line spectra"
+}], "GuideText",
+ CellID->106647,ExpressionUUID->"f25d1b62-8ccb-40e7-9ad9-f28003b1472d"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["TraceTidalDisruption",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/TraceTidalDisruption"]], 
+  "InlineGuideFunction",ExpressionUUID->
+  "5476cca2-9ecd-44c9-adac-2b08446ba6e1"],
+ " \[LongDash] integrate 3D stellar particle clouds undergoing Kerr tidal \
+disruption"
+}], "GuideText",
+ CellID->106664,ExpressionUUID->"83c2eafa-c8f9-478f-80bb-edd660707cd0"],
 
 Cell[TextData[{
  Cell[BoxData[
@@ -211,10 +274,10 @@ Cell[TextData[{
    ButtonData->
     "paclet:ArnoudBuzing/EventHorizonLink/ref/EventHorizonLibraryVersion"]], 
   "InlineGuideFunction",ExpressionUUID->
-  "64a4d711-5994-41a5-9d63-ca5e22184eb9"],
+  "078d7cdb-d715-4172-9394-c9ddc424bd07"],
  " \[LongDash] verify the loaded simulation engine version"
 }], "GuideText",
- CellID->104947,ExpressionUUID->"37b08f95-7dab-4945-9051-fdc7445c29d7"]
+ CellID->106681,ExpressionUUID->"da6a8a21-8e77-4a77-b792-7832887a4034"]
 }, Open  ]]
 }, Open  ]]
 },
@@ -228,7 +291,7 @@ TaggingRules-><|
 FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
 StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "GuidePageStylesExt.nb", 
   CharacterEncoding -> "UTF-8"],
-ExpressionUUID->"bc1172ab-4282-4d8a-bede-63e92433bc1b"
+ExpressionUUID->"e1e6cb98-d921-413a-b599-7933d1a8dddc"
 ]
 (* End of Notebook Content *)
 
@@ -242,53 +305,63 @@ CellTagsIndex->{}
 (*NotebookFileOutline
 Notebook[{
 Cell[CellGroupData[{
-Cell[576, 22, 119, 1, 70, "CategorizationSection",ExpressionUUID->"6b950a75-e564-4914-9c4b-1b447ea1db90",
- CellID->104607],
-Cell[698, 25, 130, 2, 70, "Categorization",ExpressionUUID->"b8805640-2343-4b53-9b3d-1e47c15447e6",
- CellID->104624],
-Cell[831, 29, 154, 2, 70, "Categorization",ExpressionUUID->"537fa77e-d347-4313-8940-66656e769918",
- CellID->104641],
-Cell[988, 33, 151, 2, 70, "Categorization",ExpressionUUID->"9e034cc2-59d0-4d1a-a556-6b238c8f0fdb",
- CellID->104658],
-Cell[1142, 37, 169, 2, 70, "Categorization",ExpressionUUID->"173d7232-5efa-461d-bc42-b2378ccd74ab",
- CellID->104675]
+Cell[576, 22, 119, 1, 70, "CategorizationSection",ExpressionUUID->"c2c3a727-50ef-43f6-8fc6-bb29c9451cf8",
+ CellID->106256],
+Cell[698, 25, 130, 2, 70, "Categorization",ExpressionUUID->"4ca83748-f04d-4118-98dc-0ca1f26142a4",
+ CellID->106273],
+Cell[831, 29, 154, 2, 70, "Categorization",ExpressionUUID->"fc2fd8fc-c18a-486e-80a9-7b4762e0b0b4",
+ CellID->106290],
+Cell[988, 33, 151, 2, 70, "Categorization",ExpressionUUID->"c5ccb649-913a-4dda-9e7f-4a7013b93ce3",
+ CellID->106307],
+Cell[1142, 37, 169, 2, 70, "Categorization",ExpressionUUID->"32728090-95f8-4cdc-930a-a3ef1e5ee3d3",
+ CellID->106324]
 }, Closed]],
 Cell[CellGroupData[{
-Cell[1348, 44, 110, 1, 70, "GuideTitle",ExpressionUUID->"b436c2f6-7d03-4624-972a-458595fbc9c3",
- CellID->104692],
-Cell[1461, 47, 515, 10, 70, "GuideAbstract",ExpressionUUID->"8830eac1-822f-4200-aa42-3ab04e1e17f0",
- CellID->104709],
+Cell[1348, 44, 110, 1, 70, "GuideTitle",ExpressionUUID->"3c66ea7d-1075-4c66-9786-86c99485fb5a",
+ CellID->106341],
+Cell[1461, 47, 515, 10, 70, "GuideAbstract",ExpressionUUID->"9d4a8b0e-20ef-4243-a19b-63fea9c82ccd",
+ CellID->106358],
 Cell[CellGroupData[{
-Cell[2001, 61, 134, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"d5849e0b-7d72-4518-adbd-2566c8e8bd3b",
- CellID->104726],
-Cell[2138, 64, 459, 10, 70, "GuideText",ExpressionUUID->"1f9cc5e7-52db-4515-805f-5d847960a98c",
- CellID->104743],
-Cell[2600, 76, 450, 11, 70, "GuideText",ExpressionUUID->"a0e52e27-490e-45f3-a235-f5ece7e37e7b",
- CellID->104760],
-Cell[3053, 89, 426, 10, 70, "GuideText",ExpressionUUID->"4a770480-9212-4c2e-885a-d998c44d8e88",
- CellID->104777],
-Cell[3482, 101, 461, 11, 70, "GuideText",ExpressionUUID->"4af3ed27-f7f0-42ff-a107-d93fa71897cc",
- CellID->104794],
-Cell[3946, 114, 465, 11, 70, "GuideText",ExpressionUUID->"d6d5f7f9-69ae-4f3b-909d-62589376330b",
- CellID->104811],
-Cell[4414, 127, 445, 11, 70, "GuideText",ExpressionUUID->"8b871d3d-a86b-48e3-a1e3-63f79c53452b",
- CellID->104828]
+Cell[2001, 61, 134, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"3d3bcdd8-5a68-4287-9933-4de14757629e",
+ CellID->106375],
+Cell[2138, 64, 459, 10, 70, "GuideText",ExpressionUUID->"3a7525bf-54dc-40da-b6b0-73494e6c1a0a",
+ CellID->106392],
+Cell[2600, 76, 450, 11, 70, "GuideText",ExpressionUUID->"59f0f4e7-cca3-4593-bf6f-2d1c5f89e790",
+ CellID->106409],
+Cell[3053, 89, 426, 10, 70, "GuideText",ExpressionUUID->"d9a8ccbd-d5fe-419f-ace8-84adef89fd89",
+ CellID->106426],
+Cell[3482, 101, 446, 11, 70, "GuideText",ExpressionUUID->"f960a00f-80d9-467d-b86a-96b758d84d7a",
+ CellID->106443],
+Cell[3931, 114, 449, 11, 70, "GuideText",ExpressionUUID->"42584b55-b430-4dd5-aae1-d5afb9971cd8",
+ CellID->106460],
+Cell[4383, 127, 452, 11, 70, "GuideText",ExpressionUUID->"7af09264-1e0c-4852-8e68-ebbbfc38213e",
+ CellID->106477],
+Cell[4838, 140, 461, 11, 70, "GuideText",ExpressionUUID->"35af887e-6620-4201-a9e8-fbeda4cc23de",
+ CellID->106494],
+Cell[5302, 153, 465, 11, 70, "GuideText",ExpressionUUID->"0cb7b73d-ca38-4d95-bbb1-16eb112fca83",
+ CellID->106511],
+Cell[5770, 166, 445, 11, 70, "GuideText",ExpressionUUID->"b03f14e1-135c-4d7f-9dee-17aadb25cdc5",
+ CellID->106528]
 }, Open  ]],
 Cell[CellGroupData[{
-Cell[4896, 143, 148, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"417648a2-6b79-4167-a92d-bbc50d289c8d",
- CellID->104845],
-Cell[5047, 146, 454, 11, 70, "GuideText",ExpressionUUID->"bb23f2a3-f7e3-41a5-92f1-a05649216994",
- CellID->104862],
-Cell[5504, 159, 421, 10, 70, "GuideText",ExpressionUUID->"402251c9-8862-45a6-985a-7be7cdc4acef",
- CellID->104879],
-Cell[5928, 171, 415, 9, 70, "GuideText",ExpressionUUID->"b52ae439-4acf-4663-b353-4f2195ed120b",
- CellID->104896],
-Cell[6346, 182, 429, 10, 70, "GuideText",ExpressionUUID->"b91435a0-0175-437c-b3c2-e6cacf81e606",
- CellID->104913],
-Cell[6778, 194, 424, 10, 70, "GuideText",ExpressionUUID->"335e7d29-65c5-4bee-ab8e-bf75931dc577",
- CellID->104930],
-Cell[7205, 206, 421, 10, 70, "GuideText",ExpressionUUID->"37b08f95-7dab-4945-9051-fdc7445c29d7",
- CellID->104947]
+Cell[6252, 182, 148, 1, 70, "GuideFunctionsSubsection",ExpressionUUID->"22c29c7a-8984-4d55-87e3-572c198b0ae9",
+ CellID->106545],
+Cell[6403, 185, 454, 11, 70, "GuideText",ExpressionUUID->"18baac60-a7a6-46ae-a123-d444a833e6bc",
+ CellID->106562],
+Cell[6860, 198, 421, 10, 70, "GuideText",ExpressionUUID->"4aa1dd49-bba4-48ae-be73-38a40453b0ec",
+ CellID->106579],
+Cell[7284, 210, 415, 9, 70, "GuideText",ExpressionUUID->"0eae5eea-48e0-4c0c-a2e3-f8aa6d59ec2e",
+ CellID->106596],
+Cell[7702, 221, 429, 10, 70, "GuideText",ExpressionUUID->"d0f2e93c-f52d-4bc4-81a8-aa9e2cf6bae6",
+ CellID->106613],
+Cell[8134, 233, 424, 10, 70, "GuideText",ExpressionUUID->"1955a4db-9fbb-4882-b9ba-d199a1b1b231",
+ CellID->106630],
+Cell[8561, 245, 411, 9, 70, "GuideText",ExpressionUUID->"f25d1b62-8ccb-40e7-9ad9-f28003b1472d",
+ CellID->106647],
+Cell[8975, 256, 437, 11, 70, "GuideText",ExpressionUUID->"83c2eafa-c8f9-478f-80bb-edd660707cd0",
+ CellID->106664],
+Cell[9415, 269, 421, 10, 70, "GuideText",ExpressionUUID->"da6a8a21-8e77-4a77-b792-7832887a4034",
+ CellID->106681]
 }, Open  ]]
 }, Open  ]]
 }

@@ -809,4 +809,105 @@ renderSequence["black_hole_stereo_anaglyph", Function[{k, n},
   ]
 ]];
 
+(* 28. EHT Walker-Penrose Polarization Swirl Map (Spin & Inclination Sweep) *)
+renderSequence["eht_polarization_swirl", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, aStar, inc, pol},
+    aStar = 0.96 * (0.5 * (1.0 - Cos[phase]));
+    inc = 72.0 - 18.0 * (0.5 * (1.0 - Cos[phase]));
+    pol = BlackHolePolarizationPlot[
+      ImageSize -> {imgW, imgH},
+      "Resolution" -> {288, 162},
+      "Spin" -> aStar,
+      "Inclination" -> inc,
+      "CameraDistance" -> 27.0,
+      "FieldOfView" -> 60.0,
+      "DiskOuterRadius" -> 14.0,
+      "MagneticField" -> "Helical",
+      "TickGrid" -> 16,
+      "BlurRadius" -> 1.6
+    ];
+    Rasterize[
+      Show[
+        pol,
+        Epilog -> {
+          Inset[
+            Style[
+              "EHT Walker-Penrose EVPA Swirl   a* = " <> ToString[NumberForm[aStar, {3, 2}]] <>
+              "   i = " <> ToString[Round[90 - inc]] <> "\[Degree] from spin axis",
+              White, 11, Bold, FontFamily -> "Helvetica"
+            ],
+            {144, 154}
+          ]
+        }
+      ],
+      RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
+(* 29. Relativistic Fe K-alpha X-Ray Line Profile + Redshift Map Split *)
+renderSequence["xray_iron_line_profile", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, aStar, halfW = imgW / 2, imgRed, spec0, specK, specGfx},
+    aStar = 0.98 * (0.5 * (1.0 - Cos[phase]));
+    imgRed = BlackHoleRender[
+      ImageSize -> {halfW, imgH},
+      "Spin" -> aStar,
+      "Metric" -> "Kerr",
+      "Inclination" -> 35.0,
+      "CameraDistance" -> 36.0,
+      "DiskOuterRadius" -> 16.0,
+      "RenderMode" -> "Redshift"
+    ];
+    spec0 = BlackHoleSpectrum[0.0, 35.0, "Bins" -> 76, "Resolution" -> 180, "DiskOuterRadius" -> 18.0];
+    specK = BlackHoleSpectrum[aStar, 35.0, "Bins" -> 76, "Resolution" -> 180, "DiskOuterRadius" -> 18.0];
+    specGfx = ListLinePlot[
+      {spec0, specK},
+      PlotRange -> {{1.5, 8.2}, {0, 1.12}},
+      PlotStyle -> {
+        Directive[RGBColor[0.40, 0.88, 1.0], Dashed, AbsoluteThickness[1.4]],
+        Directive[RGBColor[1.0, 0.65, 0.25], AbsoluteThickness[2.2]]
+      },
+      Epilog -> {
+        {Directive[GrayLevel[0.65, 0.5], Dotted], Line[{{6.4, 0}, {6.4, 1.08}}]},
+        Inset[Style["a* = " <> ToString[NumberForm[aStar, {3, 2}]], RGBColor[1.0, 0.72, 0.32], 11, Bold, FontFamily -> "Helvetica"], {2.7, 0.96}],
+        Inset[Style["--- a* = 0.00", RGBColor[0.40, 0.88, 1.0], 10, FontFamily -> "Helvetica"], {2.7, 0.84}]
+      },
+      Frame -> True,
+      FrameStyle -> Directive[GrayLevel[0.7], 9],
+      FrameLabel -> {"Observed Energy (keV)", "Flux"},
+      PlotLabel -> Style["Fe K\[Alpha] Line (6.4 keV)", White, 11, Bold, FontFamily -> "Helvetica"],
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImageSize -> {halfW, imgH},
+      AspectRatio -> imgH / halfW
+    ];
+    ImageAssemble[{{imgRed, Rasterize[specGfx, RasterSize -> {halfW, imgH}, ImageSize -> {halfW, imgH}]}}]
+  ]
+]];
+
+(* 30. 3D Kerr Tidal Disruption ("Spaghettification") Around Ergosphere *)
+tidalSeq := tidalSeq = TraceTidalDisruption[
+  1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30,
+  "StarRadius" -> 0.95, "Particles" -> 220, "Snapshots" -> nFrames, "StepsPerSnapshot" -> 18, "StepSize" -> 0.30
+];
+renderSequence["kerr_3d_tidal_disruption", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, pts, vp, rPlus = 1.312, g},
+    pts = tidalSeq[[k]];
+    vp = {2.1 * Cos[0.45 * phase - 0.8], 2.1 * Sin[0.45 * phase - 0.8], 0.95};
+    g = Show[
+      kerr3DErgo,
+      Graphics3D[{
+        {Directive[Black], Sphere[{0, 0, 0}, rPlus]},
+        {Directive[RGBColor[0.95, 0.78, 0.35], Opacity[0.4], AbsoluteThickness[1.1]], Line[{{0, 0, -4.5}, {0, 0, 4.5}}]},
+        {Directive[RGBColor[1.0, 0.72, 0.26], PointSize[0.017]], Point[pts]}
+      }],
+      PlotRange -> {{-14, 14}, {-14, 14}, {-8, 8}},
+      Boxed -> False, Axes -> False,
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ViewPoint -> vp,
+      Lighting -> "Neutral"
+    ];
+    Rasterize[g, RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}]
+  ]
+]];
+
 Print["All requested frame sequences rendered successfully."];

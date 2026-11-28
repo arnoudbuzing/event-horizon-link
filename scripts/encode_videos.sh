@@ -34,6 +34,9 @@ VIDEOS=(
   kerr_newman_charge_sweep
   black_hole_360_panorama
   black_hole_stereo_anaglyph
+  eht_polarization_swirl
+  xray_iron_line_profile
+  kerr_3d_tidal_disruption
 )
 
 for name in "${VIDEOS[@]}"; do

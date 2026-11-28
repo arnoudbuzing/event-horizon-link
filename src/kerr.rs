@@ -93,12 +93,12 @@ pub struct KerrRenderParams {
 /// `v_mu = d(mu)/d(lambda') = -sin(theta) * p_theta` (completely free of polar singularities).
 /// Conserved quantities along each null geodesic are `E = 1`, `L = p_phi`, and Carter's `Q`.
 #[derive(Copy, Clone, Debug)]
-struct KerrState {
-    r: f64,
-    mu: f64,
-    phi: f64,
-    pr: f64,
-    vmu: f64,
+pub(crate) struct KerrState {
+    pub(crate) r: f64,
+    pub(crate) mu: f64,
+    pub(crate) phi: f64,
+    pub(crate) pr: f64,
+    pub(crate) vmu: f64,
 }
 
 /// Evaluates the Mino-time radial/angular null constraint
@@ -157,7 +157,7 @@ fn add_scaled(s: KerrState, k: KerrState, h: f64) -> KerrState {
 }
 
 #[inline]
-fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64, h: f64) -> KerrState {
+pub(crate) fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64, h: f64) -> KerrState {
     let k1 = kerr_derivs(s, mass, a, q_c2, l, q);
     let k2 = kerr_derivs(add_scaled(s, k1, 0.5 * h), mass, a, q_c2, l, q);
     let k3 = kerr_derivs(add_scaled(s, k2, 0.5 * h), mass, a, q_c2, l, q);
@@ -175,7 +175,7 @@ fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64, h: 
 /// Initializes the exact **forward-in-time** null geodesic `(KerrState, L, Q, local_E)` arriving at a
 /// ZAMO (or radially free-falling) camera at `(r0, theta0, phi0)` with local photon arrival
 /// unit vector `(n_r, n_theta, n_phi)` in the camera frame.
-fn init_zamo_ray_dir(
+pub(crate) fn init_zamo_ray_dir(
     r0: f64,
     theta0: f64,
     phi0: f64,
@@ -313,7 +313,7 @@ fn colormap_plasma(t_in: f64) -> [f64; 3] {
 }
 
 #[inline]
-fn disk_kepler_and_g(r: f64, mass: f64, a: f64, q_c2: f64, l: f64) -> (f64, f64) {
+pub(crate) fn disk_kepler_and_g(r: f64, mass: f64, a: f64, q_c2: f64, l: f64) -> (f64, f64) {
     let mrq = (mass * r - q_c2).max(1e-9);
     let upsilon = mrq.sqrt();
     let r2 = r * r;
@@ -864,6 +864,180 @@ pub fn trace_kerr_orbit_3d(
     pts
 }
 
+/// Integrates a 3D cloud of `n_particles` spherical stellar test particles in Kerr spacetime,
+/// capturing relativistic tidal disruption ("spaghettification") over `n_snapshots` frames.
+/// Returns a flat `n_snapshots * n_particles * 3` Vec in `[snapshot][particle][x, y, z]` order.
+#[allow(clippy::too_many_arguments)]
+pub fn trace_kerr_tidal_disruption(
+    mass: f64,
+    spin_dimless: f64,
+    r0: f64,
+    theta0: f64,
+    vr0: f64,
+    vtheta0: f64,
+    vphi0: f64,
+    star_radius: f64,
+    n_particles: usize,
+    n_snapshots: usize,
+    steps_per_snapshot: usize,
+    dt_proper: f64,
+) -> Vec<f64> {
+    let np = n_particles.clamp(12, 2000);
+    let ns = n_snapshots.clamp(2, 500);
+    let substeps = steps_per_snapshot.clamp(1, 200);
+    let a = spin_dimless * mass;
+    let a2 = a * a;
+    let r_horizon = compute_kerr_newman_properties(mass, spin_dimless, 0.0)
+        .expect("valid Kerr params")
+        .outer_horizon;
+
+    // Star center-of-mass in Cartesian coordinates
+    let sin0 = theta0.sin().max(1e-5);
+    let cos0 = theta0.cos();
+    let rho_c = (r0 * r0 + a2).sqrt() * sin0;
+    let x_c = rho_c;
+    let y_c = 0.0_f64;
+    let z_c = r0 * cos0;
+
+    // Build concentric Fibonacci sphere shells of particles around the star center
+    let golden_angle = PI * (3.0 - 5.0_f64.sqrt());
+    struct ParticleInit {
+        state: KerrState,
+        e: f64,
+        l: f64,
+        q: f64,
+    }
+
+    let mut particles = Vec::with_capacity(np);
+    for idx in 0..np {
+        let u = (idx as f64 + 0.5) / (np as f64);
+        let shell_r = star_radius * (0.25 + 0.75 * ((idx % 4) as f64 + 0.5) / 4.0).cbrt();
+        let cz = 1.0 - 2.0 * u;
+        let r_xy = (1.0 - cz * cz).max(0.0).sqrt();
+        let ang = (idx as f64) * golden_angle;
+        let px = x_c + shell_r * r_xy * ang.cos();
+        let py = y_c + shell_r * r_xy * ang.sin();
+        let pz = z_c + shell_r * cz;
+
+        // Convert Cartesian spheroidal offset back to Boyer-Lindquist (r, theta, phi)
+        let w = px * px + py * py + pz * pz - a2;
+        let ri = (0.5 * (w + (w * w + 4.0 * a2 * pz * pz).sqrt())).max(r_horizon * 1.15).sqrt();
+        let mui = (pz / ri).clamp(-0.999, 0.999);
+        let sin_i = (1.0 - mui * mui).max(1e-6).sqrt();
+        let phii = py.atan2(px);
+
+        let ri2 = ri * ri;
+        let sigma_i = ri2 + a2 * mui * mui;
+        let delta_i = (ri2 - 2.0 * mass * ri + a2).max(1e-8);
+        let big_a_i = (ri2 + a2) * (ri2 + a2) - a2 * delta_i * sin_i * sin_i;
+        let omega_i = 2.0 * mass * a * ri / big_a_i;
+        let alpha_i = (sigma_i * delta_i / big_a_i).sqrt();
+
+        let v2 = (vr0 * vr0 + vtheta0 * vtheta0 + vphi0 * vphi0).min(0.95);
+        let gamma = (1.0 - v2).sqrt().recip();
+        let pr_i = gamma * (sigma_i / delta_i).sqrt() * vr0;
+        let ptheta_i = gamma * sigma_i.sqrt() * vtheta0;
+        let l_i = gamma * (big_a_i / sigma_i).sqrt() * sin_i * vphi0;
+        let e_i = alpha_i * gamma + omega_i * l_i;
+        let q_i = ptheta_i * ptheta_i + mui * mui * ((l_i * l_i) / (sin_i * sin_i) + a2 * (1.0 - e_i * e_i));
+
+        particles.push(ParticleInit {
+            state: KerrState {
+                r: ri,
+                mu: mui,
+                phi: phii,
+                pr: pr_i,
+                vmu: -sin_i * ptheta_i,
+            },
+            e: e_i,
+            l: l_i,
+            q: q_i,
+        });
+    }
+
+    let mut out = vec![0.0_f64; ns * np * 3];
+
+    let step_particle = |p_init: &ParticleInit| -> Vec<[f64; 3]> {
+        let mut s = p_init.state;
+        let e = p_init.e;
+        let l = p_init.l;
+        let q = p_init.q;
+        let c_mass = a2 * (1.0 - e * e);
+        let mut traj = Vec::with_capacity(ns);
+        let mut captured = false;
+
+        let derivs = |st: KerrState| -> KerrState {
+            let r = st.r;
+            let rr = r * r;
+            let delta = (rr - 2.0 * mass * r + a2).max(1e-9);
+            let p_term = (rr + a2) * e - a * l;
+            let sin2 = (1.0 - st.mu * st.mu).max(1e-6);
+            KerrState {
+                r: delta * st.pr,
+                mu: st.vmu,
+                phi: (a * p_term) / delta + l / sin2 - a * e,
+                pr: -(r - mass) * st.pr * st.pr
+                    + (2.0 * r * e * p_term * delta - (r - mass) * p_term * p_term) / (delta * delta)
+                    - r,
+                vmu: -(q + l * l + c_mass) * st.mu - 2.0 * c_mass * st.mu * st.mu * st.mu,
+            }
+        };
+
+        let to_xyz = |st: KerrState| -> [f64; 3] {
+            let rho = (st.r * st.r + a2).sqrt() * (1.0 - st.mu * st.mu).max(0.0).sqrt();
+            [rho * st.phi.cos(), rho * st.phi.sin(), st.r * st.mu]
+        };
+
+        traj.push(to_xyz(s));
+        for _snap in 1..ns {
+            for _ in 0..substeps {
+                if captured {
+                    break;
+                }
+                if !s.r.is_finite() || !s.mu.is_finite() || s.r <= r_horizon * 1.03 {
+                    captured = true;
+                    break;
+                }
+                let sigma = (s.r * s.r + a2 * s.mu * s.mu).max(mass * mass * 0.5);
+                let h = (dt_proper / sigma).clamp(1e-5, 0.035);
+                let k1 = derivs(s);
+                let k2 = derivs(add_scaled(s, k1, 0.5 * h));
+                let k3 = derivs(add_scaled(s, k2, 0.5 * h));
+                let k4 = derivs(add_scaled(s, k3, h));
+                s = KerrState {
+                    r: s.r + (h / 6.0) * (k1.r + 2.0 * k2.r + 2.0 * k3.r + k4.r),
+                    mu: (s.mu + (h / 6.0) * (k1.mu + 2.0 * k2.mu + 2.0 * k3.mu + k4.mu))
+                        .clamp(-1.0, 1.0),
+                    phi: s.phi + (h / 6.0) * (k1.phi + 2.0 * k2.phi + 2.0 * k3.phi + k4.phi),
+                    pr: s.pr + (h / 6.0) * (k1.pr + 2.0 * k2.pr + 2.0 * k3.pr + k4.pr),
+                    vmu: s.vmu + (h / 6.0) * (k1.vmu + 2.0 * k2.vmu + 2.0 * k3.vmu + k4.vmu),
+                };
+            }
+            traj.push(to_xyz(s));
+        }
+        traj
+    };
+
+    let trajs: Vec<Vec<[f64; 3]>> = std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(np);
+        for p in &particles {
+            handles.push(scope.spawn(move || step_particle(p)));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+
+    for (pi, traj) in trajs.iter().enumerate() {
+        for (si, xyz) in traj.iter().enumerate() {
+            let off = (si * np + pi) * 3;
+            out[off] = xyz[0];
+            out[off + 1] = xyz[1];
+            out[off + 2] = xyz[2];
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -985,5 +1159,38 @@ mod tests {
         let buf_stereo = render_kerr_black_hole_image(&p, None);
         assert_eq!(buf_stereo.len(), 32 * 24 * 3);
         assert!(buf_stereo.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+    }
+
+    #[test]
+    fn tidal_disruption_stretches_star_cloud() {
+        let np = 36;
+        let ns = 12;
+        let out = trace_kerr_tidal_disruption(
+            1.0, 0.9, 14.0, 1.35, -0.18, 0.08, 0.25, 0.65, np, ns, 25, 0.4,
+        );
+        assert_eq!(out.len(), ns * np * 3);
+        assert!(out.iter().all(|&v| v.is_finite()));
+
+        let spread = |snap: usize| -> f64 {
+            let mut mean = [0.0; 3];
+            for i in 0..np {
+                let off = (snap * np + i) * 3;
+                mean[0] += out[off];
+                mean[1] += out[off + 1];
+                mean[2] += out[off + 2];
+            }
+            for c in &mut mean {
+                *c /= np as f64;
+            }
+            let mut sum_sq = 0.0;
+            for i in 0..np {
+                let off = (snap * np + i) * 3;
+                sum_sq += (out[off] - mean[0]).powi(2)
+                    + (out[off + 1] - mean[1]).powi(2)
+                    + (out[off + 2] - mean[2]).powi(2);
+            }
+            (sum_sq / np as f64).sqrt()
+        };
+        assert!(spread(ns - 1) > spread(0) * 1.4, "expected tidal stretching");
     }
 }

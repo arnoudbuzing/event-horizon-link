@@ -38,6 +38,21 @@ BinaryBlackHoleRender::usage =
 WormholeRender::usage =
   "WormholeRender[] renders a relativistic raytraced Image of a traversable Morris-Thorne wormhole connecting two distinct universes.";
 
+BlackHolePolarizationPlot::usage =
+  "BlackHolePolarizationPlot[] renders an Event Horizon Telescope style polarized synchrotron swirl map using exact Walker-Penrose parallel transport in Kerr spacetime.";
+
+BlackHoleSpectrum::usage =
+  "BlackHoleSpectrum[spin, inclination] computes a relativistically broadened accretion disk emission line profile {energyKeV, normalizedFlux}.";
+
+BlackHoleSpectrumPlot::usage =
+  "BlackHoleSpectrumPlot[spin, inclination] plots a relativistically broadened 6.4 keV Fe K-alpha X-ray emission line profile.";
+
+TraceTidalDisruption::usage =
+  "TraceTidalDisruption[mass, spin, r0, theta0, vr0, vtheta0, vphi0] integrates a 3D cloud of stellar test particles undergoing relativistic tidal disruption in Kerr spacetime.";
+
+BlackHoleTidalPlot3D::usage =
+  "BlackHoleTidalPlot3D[mass, spin, r0, theta0, vr0, vtheta0, vphi0] renders a 3D visualization of a star being tidally stretched around a rotating Kerr black hole and its ergosphere.";
+
 BlackHoleRender::usage =
   "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild, rotating Kerr, or charged Kerr-Newman black hole with a glowing Doppler-beamed accretion disk, optional polar jets, free-fall observer frame, 360-degree panoramas, and stereoscopic 3D output.";
 
@@ -243,6 +258,39 @@ $libRenderWormholeFn := $libRenderWormholeFn =
       $libraryPath,
       "eh_render_wormhole",
       {Integer, Integer, Real, Real, Real, Real, Real, Integer, {Real, 3}, {Real, 3}},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libRenderPolarizationFn := $libRenderPolarizationFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_render_kerr_polarization",
+      {Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Integer},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libLineProfileFn := $libLineProfileFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_kerr_line_profile",
+      {Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, Integer},
+      {Real, 2}
+    ],
+    $Failed
+  ];
+
+$libTraceTidalFn := $libTraceTidalFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_trace_tidal_disruption",
+      {Real, Real, Real, Real, Real, Real, Real, Real, Integer, Integer, Integer, Real},
       {Real, 3}
     ],
     $Failed
@@ -667,6 +715,236 @@ BlackHoleRender[opts : OptionsPattern[]] := Module[
   If[!ArrayQ[raw, 3], Return[$Failed]];
   Image[raw, "Real", ColorSpace -> "RGB"]
 ];
+
+Options[BlackHolePolarizationPlot] = {
+  ImageSize -> {560, 560},
+  "Mass" -> 1.0,
+  "Spin" -> 0.90,
+  "CameraDistance" -> 26.0,
+  "Inclination" -> 70.0,
+  "DiskInnerRadius" -> Automatic,
+  "DiskOuterRadius" -> 14.0,
+  "FieldOfView" -> 58.0,
+  "MagneticField" -> "Helical",
+  "Resolution" -> {220, 220},
+  "TickGrid" -> 22,
+  "BlurRadius" -> 1.5,
+  "ReturnStokes" -> False
+};
+
+BlackHolePolarizationPlot[opts : OptionsPattern[]] := Module[
+  {fn = $libRenderPolarizationFn, res, w, h, m, aStar, camDist, inc, diskInOpt, diskIn, diskOut, fov, fieldInt, props, raw, iGrid, qGrid, uGrid, blurR, smooth, maxI, iNorm, bgImg, gridN, pMax, ticks, step, lenScale, pVal, chi, dx, dy, cx, cy, tickLen},
+  If[fn === $Failed, Message[EventHorizonLibraryVersion::nolib, $SystemID]; Return[$Failed]];
+  res = OptionValue["Resolution"];
+  {w, h} = If[ListQ[res] && Length[res] == 2, Round[res], {Round[res], Round[res]}];
+  m = N[OptionValue["Mass"]];
+  aStar = N[OptionValue["Spin"]];
+  camDist = N[OptionValue["CameraDistance"]];
+  inc = N[OptionValue["Inclination"]];
+  diskInOpt = OptionValue["DiskInnerRadius"];
+  diskIn = If[diskInOpt === Automatic,
+    props = BlackHoleProperties[m, aStar];
+    If[!AssociationQ[props], Return[$Failed]];
+    If[aStar >= 0.0, props["ProgradeISCO"], props["RetrogradeISCO"]],
+    N[diskInOpt]
+  ];
+  diskOut = N[OptionValue["DiskOuterRadius"]];
+  fov = N[OptionValue["FieldOfView"]];
+  fieldInt = Switch[OptionValue["MagneticField"], "Toroidal", 0, "Radial", 1, "Vertical", 2, "Poloidal", 2, _, 3];
+
+  raw = fn[w, h, m, aStar, camDist, inc, diskIn, diskOut, fov, fieldInt];
+  If[!ArrayQ[raw, 3], Return[$Failed]];
+  iGrid = raw[[All, All, 1]];
+  qGrid = raw[[All, All, 2]];
+  uGrid = raw[[All, All, 3]];
+
+  blurR = N[OptionValue["BlurRadius"]];
+  smooth[mat_] := If[blurR > 0.0, GaussianFilter[mat, {Ceiling[3 * blurR], blurR}], mat];
+  iGrid = smooth[iGrid];
+  qGrid = smooth[qGrid];
+  uGrid = smooth[uGrid];
+
+  If[TrueQ[OptionValue["ReturnStokes"]],
+    Return[<|"I" -> iGrid, "Q" -> qGrid, "U" -> uGrid|>]
+  ];
+
+  maxI = Max[iGrid, 10^-9];
+  iNorm = Clip[(iGrid / maxI)^0.72, {0.0, 1.0}];
+  bgImg = Colorize[Image[iNorm, "Real"], ColorFunction -> "SolarColors"];
+
+  gridN = Max[8, Round[OptionValue["TickGrid"]]];
+  step = Max[1, Floor[Min[w, h] / gridN]];
+  lenScale = 0.85 * step;
+  pMax = Max[Sqrt[qGrid^2 + uGrid^2], 10^-9];
+
+  ticks = Reap[
+    Do[
+      pVal = Sqrt[qGrid[[r, c]]^2 + uGrid[[r, c]]^2];
+      If[pVal > 0.05 * pMax && iGrid[[r, c]] > 0.05 * maxI,
+        chi = 0.5 * ArcTan[qGrid[[r, c]], uGrid[[r, c]]];
+        tickLen = lenScale * (pVal / pMax)^0.6;
+        dx = 0.5 * tickLen * Cos[chi];
+        dy = 0.5 * tickLen * Sin[chi];
+        cx = c - 0.5;
+        cy = h - r + 0.5;
+        Sow[Line[{{cx - dx, cy - dy}, {cx + dx, cy + dy}}]]
+      ],
+      {r, Ceiling[step / 2], h, step},
+      {c, Ceiling[step / 2], w, step}
+    ]
+  ][[2]];
+  ticks = If[Length[ticks] > 0, First[ticks], {}];
+
+  Show[
+    bgImg,
+    Graphics[{Directive[White, Opacity[0.88], AbsoluteThickness[1.4], CapForm["Round"]], ticks}],
+    ImageSize -> OptionValue[ImageSize],
+    PlotRange -> {{0, w}, {0, h}},
+    PlotRangePadding -> 0
+  ]
+];
+
+Options[BlackHoleSpectrum] = {
+  "Mass" -> 1.0,
+  "Charge" -> 0.0,
+  "DiskInnerRadius" -> Automatic,
+  "DiskOuterRadius" -> 20.0,
+  "EmissivityIndex" -> 3.0,
+  "RestEnergy" -> 6.4,
+  "EnergyRange" -> {0.15, 1.35},
+  "Bins" -> 160,
+  "Resolution" -> 220
+};
+
+BlackHoleSpectrum[spin_?NumericQ, opts : OptionsPattern[]] :=
+  BlackHoleSpectrum[spin, 30.0, opts];
+
+BlackHoleSpectrum[spin_?NumericQ, inclination_?NumericQ, opts : OptionsPattern[]] := Module[
+  {fn = $libLineProfileFn, m, aStar, qStar, inc, diskInOpt, diskIn, diskOut, qIdx, e0, eRange, bins, res, props, raw},
+  If[fn === $Failed, Message[EventHorizonLibraryVersion::nolib, $SystemID]; Return[$Failed]];
+  m = N[OptionValue["Mass"]];
+  aStar = N[spin];
+  qStar = N[OptionValue["Charge"]];
+  inc = N[inclination];
+  diskInOpt = OptionValue["DiskInnerRadius"];
+  diskIn = If[diskInOpt === Automatic,
+    props = BlackHoleProperties[m, aStar, qStar];
+    If[!AssociationQ[props], Return[$Failed]];
+    If[aStar >= 0.0, props["ProgradeISCO"], props["RetrogradeISCO"]],
+    N[diskInOpt]
+  ];
+  diskOut = N[OptionValue["DiskOuterRadius"]];
+  qIdx = N[OptionValue["EmissivityIndex"]];
+  e0 = N[OptionValue["RestEnergy"]];
+  eRange = OptionValue["EnergyRange"];
+  bins = Round[OptionValue["Bins"]];
+  res = Round[OptionValue["Resolution"]];
+  raw = fn[m, aStar, qStar, inc, diskIn, diskOut, qIdx, bins, N[eRange[[1]]], N[eRange[[2]]], res];
+  If[!MatrixQ[raw, NumericQ], Return[$Failed]];
+  Transpose[{e0 * raw[[All, 1]], raw[[All, 2]]}]
+];
+
+Options[BlackHoleSpectrumPlot] = Join[
+  Options[BlackHoleSpectrum],
+  {
+    ImageSize -> 560,
+    Background -> RGBColor[0.03, 0.04, 0.08]
+  }
+];
+
+BlackHoleSpectrumPlot[spin_?NumericQ, opts : OptionsPattern[]] :=
+  BlackHoleSpectrumPlot[{spin}, 35.0, opts];
+
+BlackHoleSpectrumPlot[spin_?NumericQ, inclination_?NumericQ, opts : OptionsPattern[]] :=
+  BlackHoleSpectrumPlot[{spin}, inclination, opts];
+
+BlackHoleSpectrumPlot[spins_List, inclination_?NumericQ, opts : OptionsPattern[]] := Module[
+  {specOpts, curves, e0, palette, labels},
+  specOpts = FilterRules[{opts}, Options[BlackHoleSpectrum]];
+  curves = BlackHoleSpectrum[#, inclination, Sequence @@ specOpts] & /@ spins;
+  e0 = N[OptionValue["RestEnergy"]];
+  palette = {RGBColor[0.40, 0.88, 1.0], RGBColor[1.0, 0.68, 0.28], RGBColor[0.95, 0.42, 0.55], RGBColor[0.58, 0.92, 0.55]};
+  labels = ("a* = " <> ToString[NumberForm[N[#], {3, 2}]]) & /@ spins;
+  ListLinePlot[
+    curves,
+    PlotRange -> {{0.2 * e0, 1.25 * e0}, {0, 1.1}},
+    PlotStyle -> Take[PadRight[palette, Length[spins], palette], Length[spins]],
+    PlotLegends -> Placed[LineLegend[labels, LabelStyle -> Directive[White, 11]], {0.18, 0.78}],
+    Epilog -> {
+      Directive[GrayLevel[0.7, 0.55], Dashed, AbsoluteThickness[1.2]],
+      Line[{{e0, 0}, {e0, 1.05}}]
+    },
+    Background -> OptionValue[Background],
+    ImageSize -> OptionValue[ImageSize],
+    Frame -> True,
+    FrameStyle -> Directive[GrayLevel[0.7], 11],
+    FrameLabel -> {"Observed Energy (keV)", "Normalized Line Flux"},
+    PlotLabel -> Style["Relativistic Fe K\[Alpha] Line Profile (i = " <> ToString[Round[inclination]] <> "\[Degree])", White, 13, Bold]
+  ]
+];
+
+Options[TraceTidalDisruption] = {
+  "StarRadius" -> 0.75,
+  "Particles" -> 180,
+  "Snapshots" -> 48,
+  "StepsPerSnapshot" -> 28,
+  "StepSize" -> 0.35
+};
+
+TraceTidalDisruption[mass_?NumericQ, spin_?NumericQ, r0_?NumericQ, theta0_?NumericQ, vr0_?NumericQ, vtheta0_?NumericQ, vphi0_?NumericQ, opts : OptionsPattern[]] :=
+  Module[{fn = $libTraceTidalFn, sr, np, ns, sps, dt},
+    If[fn === $Failed, Message[EventHorizonLibraryVersion::nolib, $SystemID]; Return[$Failed]];
+    sr = N[OptionValue["StarRadius"]];
+    np = Round[OptionValue["Particles"]];
+    ns = Round[OptionValue["Snapshots"]];
+    sps = Round[OptionValue["StepsPerSnapshot"]];
+    dt = N[OptionValue["StepSize"]];
+    fn[N[mass], N[spin], N[r0], N[theta0], N[vr0], N[vtheta0], N[vphi0], sr, np, ns, sps, dt]
+  ];
+
+Options[BlackHoleTidalPlot3D] = Join[
+  Options[TraceTidalDisruption],
+  {
+    "Snapshot" -> -1,
+    ImageSize -> 560,
+    ViewPoint -> {2.2, -1.9, 1.15},
+    Background -> RGBColor[0.03, 0.04, 0.08]
+  }
+];
+
+BlackHoleTidalPlot3D[mass_?NumericQ, spin_?NumericQ, r0_?NumericQ, theta0_?NumericQ, vr0_?NumericQ, vtheta0_?NumericQ, vphi0_?NumericQ, opts : OptionsPattern[]] :=
+  Module[{m = N[mass], aStar = N[spin], a, props, rPlus, cloudSeq, snapOpt, snapIdx, cloud, ergoMesh},
+    cloudSeq = TraceTidalDisruption[m, aStar, r0, theta0, vr0, vtheta0, vphi0, FilterRules[{opts}, Options[TraceTidalDisruption]]];
+    If[!ArrayQ[cloudSeq, 3], Return[$Failed]];
+    snapOpt = OptionValue["Snapshot"];
+    snapIdx = If[snapOpt === All, All, If[snapOpt < 0, Length[cloudSeq] + snapOpt + 1, Round[snapOpt]]];
+    cloud = If[snapIdx === All, Flatten[cloudSeq, 1], cloudSeq[[Clip[snapIdx, {1, Length[cloudSeq]}]]]];
+    a = aStar * m;
+    props = BlackHoleProperties[m, aStar];
+    rPlus = props["OuterHorizon"];
+    ergoMesh = ParametricPlot3D[
+      With[{re = m + Sqrt[Max[0.0, m^2 - a^2 * Cos[th]^2]]},
+        {Sqrt[re^2 + a^2] * Sin[th] * Cos[ph], Sqrt[re^2 + a^2] * Sin[th] * Sin[ph], re * Cos[th]}
+      ],
+      {th, 0.02, Pi - 0.02}, {ph, 0, 2 * Pi},
+      Mesh -> None, PlotPoints -> 22,
+      PlotStyle -> Directive[RGBColor[0.45, 0.72, 1.0], Opacity[0.24], Specularity[White, 20]]
+    ];
+    Show[
+      ergoMesh,
+      Graphics3D[{
+        {Directive[Black], Sphere[{0, 0, 0}, rPlus]},
+        {Directive[RGBColor[1.0, 0.72, 0.25], PointSize[0.011]], Point[cloud]}
+      }],
+      PlotRange -> All,
+      Boxed -> False,
+      Axes -> False,
+      Background -> OptionValue[Background],
+      ViewPoint -> OptionValue[ViewPoint],
+      ImageSize -> OptionValue[ImageSize],
+      Lighting -> "Neutral"
+    ]
+  ];
 
 End[];
 

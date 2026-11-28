@@ -1,0 +1,1150 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[     51721,       1141]
+NotebookOptionsPosition[     48672,       1067]
+NotebookOutlinePosition[     49389,       1090]
+CellTagsIndexPosition[     49346,       1087]
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["Categorization", "CategorizationSection",
+ CellID->105389,ExpressionUUID->"7b81e224-5059-41a3-8d85-6a1fc5eefee7"],
+
+Cell["Symbol", "Categorization",
+ CellLabel->"Entity Type",
+ CellID->105406,ExpressionUUID->"5257af5b-4963-4f1c-828b-48c0ba25a831"],
+
+Cell["ArnoudBuzing/EventHorizonLink", "Categorization",
+ CellLabel->"Paclet Name",
+ CellID->105423,ExpressionUUID->"6547bf10-8118-4a02-b59e-c7a36a17514d"],
+
+Cell["ArnoudBuzing`EventHorizonLink`", "Categorization",
+ CellLabel->"Context",
+ CellID->105440,ExpressionUUID->"081671fa-baa4-409a-a1ab-dab38ad25c84"],
+
+Cell["ArnoudBuzing/EventHorizonLink/ref/BlackHoleSpectrumPlot", \
+"Categorization",
+ CellLabel->"URI",
+ CellID->105457,ExpressionUUID->"6a955f45-266d-43e0-b874-0b3c7295ac5c"]
+}, Closed]],
+
+Cell[CellGroupData[{
+
+Cell["BlackHoleSpectrumPlot", "ObjectName",
+ CellID->105474,ExpressionUUID->"b24c7ea6-1140-47c5-846b-dfc0b5b100a2"],
+
+Cell[TextData[{
+ Cell["   ", "ModInfo",ExpressionUUID->"d2fdab71-773b-4629-b7a7-c580caa2a9f6"],
+ Cell[BoxData[
+  RowBox[{"BlackHoleSpectrumPlot", "[", 
+   RowBox[{
+    StyleBox["a", "TI"], ",", " ", 
+    StyleBox["inc", "TI"]}], "]"}]], "InlineFormula",ExpressionUUID->
+  "7cac572c-446a-436b-954e-c05e1ddae43e"],
+ " \[LineSeparator]plots a relativistically broadened 6.4 keV Fe K-alpha \
+X-ray emission line profile.\n",
+ Cell["   ", "ModInfo",ExpressionUUID->"4470f9d9-1b6a-4e0a-8767-290b585adb14"],
+ Cell[BoxData[
+  RowBox[{"BlackHoleSpectrumPlot", "[", 
+   RowBox[{
+    RowBox[{"{", 
+     RowBox[{
+      SubscriptBox[
+       StyleBox["a", "TI"], "1"], ",", " ", 
+      SubscriptBox[
+       StyleBox["a", "TI"], "2"], ",", " ", "\[Ellipsis]"}], "}"}], ",", " ", 
+    
+    StyleBox["inc", "TI"]}], "]"}]], "InlineFormula",ExpressionUUID->
+  "59782695-32e3-4deb-9376-0cfb4fcf02d0"],
+ "\[LineSeparator]overlays broadened emission line profiles across multiple \
+dimensionless black hole spins."
+}], "Usage",
+ CellID->105491,ExpressionUUID->"7ac22da4-11c6-4adc-a40c-a24e51cf751c"],
+
+Cell[CellGroupData[{
+
+Cell["Details and Options", "NotesSection",
+ CellID->105508,ExpressionUUID->"1f56794d-e876-49a8-bbd0-78aa6f6e5251"],
+
+Cell["\<\
+Higher spin brings the inner stable orbit closer to the event horizon, \
+creating a prominent low-energy redshifted tail below 6.4 keV.\
+\>", "Notes",
+ CellID->105287,ExpressionUUID->"966a3559-9b84-4996-b619-df85e670586a"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Basic Examples", "PrimaryExamplesSection",
+ CellID->105525,ExpressionUUID->"937dbe37-c1ce-41e6-b437-14294fc96d05"],
+
+Cell["\<\
+Overlay 6.4 keV Fe K-alpha line profiles for Schwarzschild (0.0) and rapidly \
+spinning Kerr (0.98) black holes:\
+\>", "ExampleText",
+ CellID->105304,ExpressionUUID->"c2aa4a5d-a4b6-4287-ba48-85f03d5d507d"],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"Needs", "[", "\"\<ArnoudBuzing`EventHorizonLink`\>\"", 
+  "]"}]], "Input",
+ CellLabel->"In[1]:=",
+ CellID->105321,ExpressionUUID->"ea58cb11-4def-4a1c-aadb-21f1bfb54086"],
+
+Cell[BoxData["Null"], "Output",
+ CellLabel->"Out[1]=",
+ CellID->105338,ExpressionUUID->"cb105edf-bc50-4bf3-8a00-3b81c7c001c5"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell[BoxData[
+ RowBox[{"BlackHoleSpectrumPlot", "[", 
+  RowBox[{
+   RowBox[{"{", 
+    RowBox[{"0.`", ",", "0.98`"}], "}"}], ",", "35.`", ",", 
+   RowBox[{"\"\<Resolution\>\"", "\[Rule]", "120"}], ",", 
+   RowBox[{"ImageSize", "\[Rule]", "420"}]}], "]"}]], "Input",
+ CellLabel->"In[2]:=",
+ CellID->105355,ExpressionUUID->"31d54581-3147-40bc-a53c-69b6e2444c99"],
+
+Cell[BoxData[
+ TagBox[
+  GraphicsBox[{{{}, 
+     InterpretationBox[{
+       TagBox[{{}, {}, 
+         TagBox[
+          {RGBColor[0.4, 0.88, 1.], PointSize[
+            NCache[
+             Rational[1, 90], 0.011111111111111112`]], AbsoluteThickness[2], 
+           LineBox[CompressedData["
+1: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
+            "]]},
+          Annotation[#, "Charting`Private`Tag#1"]& ], 
+         TagBox[
+          {RGBColor[1., 0.68, 0.28], PointSize[
+            NCache[
+             Rational[1, 90], 0.011111111111111112`]], AbsoluteThickness[2], 
+           LineBox[CompressedData["
+1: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
+MzEX
+            "]]},
+          Annotation[#, "Charting`Private`Tag#2"]& ]},
+        {"WolframDynamicHighlight", <|
+         "Label" -> {"XYLabel"}, "Ball" -> {"InterpolatedBall"}|>}], 
+       StyleBox[
+        DynamicBox[(Charting`HighlightActionBox["DynamicHighlight", {}, 
+          Slot["HighlightElements"], 
+          Slot["LayoutOptions"], 
+          Slot["Meta"], 
+          Charting`HighlightActionFunction["DynamicHighlight", {{{}, {}, 
+             Annotation[{
+               Hue[0.67, 0.6, 0.6], 
+               Directive[
+                PointSize[
+                 Rational[1, 90]], 
+                AbsoluteThickness[2], 
+                RGBColor[0.4, 0.88, 1.]], 
+               Line[CompressedData["
+1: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
+                "]]}, "Charting`Private`Tag#1"], 
+             Annotation[{
+               Hue[0.9060679774997897, 0.6, 0.6], 
+               Directive[
+                PointSize[
+                 Rational[1, 90]], 
+                AbsoluteThickness[2], 
+                RGBColor[1., 0.68, 0.28]], 
+               Line[CompressedData["
+1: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
+MzEX
+                "]]}, "Charting`Private`Tag#2"]}}, <|
+           "HighlightElements" -> <|
+             "Label" -> {"XYLabel"}, "Ball" -> {"InterpolatedBall"}|>, 
+            "LayoutOptions" -> <|
+             "PanelPlotLayout" -> <||>, 
+              "PlotRange" -> {{1.2800000000000002`, 8.}, {0., 1.1}}, 
+              "Frame" -> {{True, True}, {True, True}}, 
+              "AxesOrigin" -> {1.2800000000000031`, 0}, 
+              "ImageSize" -> {420, 420/GoldenRatio}, "Axes" -> {True, True}, 
+              "LabelStyle" -> {}, "AspectRatio" -> GoldenRatio^(-1), 
+              "DefaultStyle" -> {
+                Directive[
+                 PointSize[
+                  Rational[1, 90]], 
+                 AbsoluteThickness[2], 
+                 RGBColor[1., 0.68, 0.28]], 
+                Directive[
+                 PointSize[
+                  Rational[1, 90]], 
+                 AbsoluteThickness[2], 
+                 RGBColor[0.4, 0.88, 1.]]}, 
+              "HighlightLabelingFunctions" -> <|
+               "CoordinatesToolOptions" -> ({
+                  (Identity[#]& )[
+                   Part[#, 1]], 
+                  (Identity[#]& )[
+                   Part[#, 2]]}& ), 
+                "ScalingFunctions" -> {{Identity, Identity}, {
+                  Identity, Identity}}|>, "Primitives" -> {}, "GCFlag" -> 
+              False|>, 
+            "Meta" -> <|
+             "DefaultHighlight" -> {"Dynamic", None}, "Index" -> {}, 
+              "Function" -> ListLinePlot, "GroupHighlight" -> False|>|>]]& )[<|
+          "HighlightElements" -> <|
+            "Label" -> {"XYLabel"}, "Ball" -> {"InterpolatedBall"}|>, 
+           "LayoutOptions" -> <|
+            "PanelPlotLayout" -> <||>, 
+             "PlotRange" -> {{1.2800000000000002`, 8.}, {0., 1.1}}, 
+             "Frame" -> {{True, True}, {True, True}}, 
+             "AxesOrigin" -> {1.2800000000000031`, 0}, 
+             "ImageSize" -> {420, 420/GoldenRatio}, "Axes" -> {True, True}, 
+             "LabelStyle" -> {}, "AspectRatio" -> GoldenRatio^(-1), 
+             "DefaultStyle" -> {
+               Directive[
+                PointSize[
+                 Rational[1, 90]], 
+                AbsoluteThickness[2], 
+                RGBColor[1., 0.68, 0.28]], 
+               Directive[
+                PointSize[
+                 Rational[1, 90]], 
+                AbsoluteThickness[2], 
+                RGBColor[0.4, 0.88, 1.]]}, 
+             "HighlightLabelingFunctions" -> <|"CoordinatesToolOptions" -> ({
+                 (Identity[#]& )[
+                  Part[#, 1]], 
+                 (Identity[#]& )[
+                  Part[#, 2]]}& ), 
+               "ScalingFunctions" -> {{Identity, Identity}, {
+                 Identity, Identity}}|>, "Primitives" -> {}, "GCFlag" -> 
+             False|>, 
+           "Meta" -> <|
+            "DefaultHighlight" -> {"Dynamic", None}, "Index" -> {}, 
+             "Function" -> ListLinePlot, "GroupHighlight" -> False|>|>]],
+        Selectable->False]},
+      Annotation[{{{}, {}, 
+         Annotation[{
+           Hue[0.67, 0.6, 0.6], 
+           Directive[
+            PointSize[
+             Rational[1, 90]], 
+            AbsoluteThickness[2], 
+            RGBColor[0.4, 0.88, 1.]], 
+           Line[CompressedData["
+1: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
+            "]]}, "Charting`Private`Tag#1"], 
+         Annotation[{
+           Hue[0.9060679774997897, 0.6, 0.6], 
+           Directive[
+            PointSize[
+             Rational[1, 90]], 
+            AbsoluteThickness[2], 
+            RGBColor[1., 0.68, 0.28]], 
+           Line[CompressedData["
+1:eJxFVnk41Pkflys5MsYYjBnd5VerWB1bbft+20JKF6WypYh+rSvJL9VORAnl
+CEXIfe9io4lxNGmcW7SVYTp2tmupdhPFkJCdz5ef+T7PPPO8/nk/7+N1fGa5
+HrZ3V1RQUMiQ/cj/Nb9Dsd3cHlCY+LZGJfrQz/RO4vUvTjJKbD5MYljmXGWr
++XESr4iw3N95X47NJHNVgy/3TWITc7UitlM/7Hti80+OQg7MCP1nG99YCqOh
+Pv+NOBgG+o/vDTq8ksK5jkg3l+hdoG1altqTPwA19K3pI52HYGrw5bUXvAaB
+cUXniTbXC8ZEx9/ON/8EAXT6Gzdvexg02RMjlH6CX1z+F3g23Bd6uKTDIdhw
+0/EsOyIeXt+f/XQo8DPEfrOqdId1LFDtrR2GeW2m/Ph7ASAm5dRGYKh7Y+SQ
+sz+0tpBvBARFy5R7552DpplkQ6Owf35VnfOoC9z0jzdQdvwCJdeFTSYvQ+BG
+8zFBOmsMProfFcPacChmO7mtfjYG9vRgj79tgsCBbyybWAGj8v9S3Np8Bba4
+0nat5Clg16GAPA1WNGzQVFwUxpyCm3e4TcuOyQSb8r5R0fEpeNWk63ORVwJ8
+L9vu7KdT8Elc5zr34AwAdXG27xpF5POZWTkz4mEVjzSgiP5/KJnn+8TBcnIe
+RSX0KH680iA5Eb4m63dTwn0uDJM0j0hYTNbbqISzBMxvTwxfgYVkfSbKWLH+
+XW2oUzzMI+u5oIwC+9PHz3FOwWyKIMp4UfouHVuCgUPG26KC9tsZgexFV4Cl
+7DjdtEwFd/FWC50/xoBeiY2MMaroIVh+q+ivLKDLpm0+popHvAVRz/3yQIuM
++1gVf1KxjU3wvAHqpL3VU7Gjvcx7AApBhZRLnYrtz7lZnnWZoEixSA3fhLd9
+1NqcD6OFHx5uclXDY14XJA+dCuCTw6vclHo1NMuMXrsgNA+ko4Qg09D0INvz
+hU0+9OY3blwRMQ2fOfsfTduVBd3byEGmoeE29zyHnmR4M0wKqqO5miUtfFkm
+dMqqzbymjofnNBR0KF+H51uIIDQwzvP9sJlyOUiGAj1q/DWQ+/FGSMHOPHgk
+u4a6WAO/2hl+5Zp2MYg2kQNr4qV68yNm9Ay4P0ga1EQQV1X3n8uAlkwr2YU1
+UeWpnaDldC00byQK0sIbX/qKo+dkQ72UEFoL+3ZGls6TzVObzloimTsdNzyT
+2CZElkONLSHMdNzMkJpYJVcCn9Dl7XS8u+qJ9d9h9cAj592ojblRkGzR3gDX
+yDlKtFHh0czdjUF50EHxnYacpiNa2y1yoY3ql4ZvP/V/zfDIhodELh407O1z
+q7mUKIDfqf5pqBJy7b3Vultwj9IHDec085R4C4sm5qGhZM/SGeK3fLhD5LBE
+B/sGxpRy7KqhiZpPB1vtBZXDGQJopPSkgxbueRsT7lZBHTWvDobTi32S9paB
+8A4pqIOdjb5R6cUFcIuan46pLetuNSytBAGlPzqmd73nm1vXQjW1DzreG3By
+lGhXQxWRG5+OroEXf47oKIMKaj90NO5dWJBzmwfllF51cUFEZbt23/WJfeli
+vnoi/0juTSil/FAXjV6G+NWFVk7sTxf3tjx1vbng1wl962KxRLTJcTcfiggd
+aQzcvcP2R6Z1BRQSulkysOm8pqVE/y4UEDr5MXDcDXshl9Alm4H9Dv5LnIya
+IYesT8TA6jGvsMBLtZBJxlXVw5z1pf3qPwggg7S3Qg/3Zi3PVA+ugFRS7pAe
+mp8RFpi94EFKEvn0MMBWg5F9igdJMveuvaOH7YvP/MekpBQSZe75elgPpe7R
+3DUtJXDZgAiWiS/Ddv76paoI4ruJYTIxsHyNm531LxArJAdhYnvrBifdulaI
+IXFQy8SbV0+0T41ugihZtcIPTOw+/IKXJaiDC8T+Z+ujJacp9nS6EMKZxND1
+8aSZztoDMn2HEbsP1ceyUFNn1R9FcLaWHFgfWXF7k1u/r4IzxN5f62O9dN3C
+lII2OC1TV7yBAfaFvv6Z29UKQVTgGGDheibnzbMnwGUQgzFAL9af821W1sBP
+hM5FBhj63ZDLZxchHCf0kxjgZmEGW0IXQgChy3RDXD7QGyctbQJ/cl4wxCKP
+gfDbCRXgR87ha4hnxPvKX1jeA1+yvkxDtL26tMa7twm8ybgPDVF69Pr7pK56
+8CLtKbOwUZDxaFZMK3iQcstYOGYitlHgPIRDB8nHwq75phme6zvAXeaWUYks
+XFo+d1a/9V1wI/bfzEKVdRLeiYZmcCX2PsTCE21u70IiW2A/se9FRojvxg7w
+FjfAXmLPe4ywnRtjVV3xAPYQ+40ywvsBpwbPl98BJ2KvAiM8+sd3lifTxLCT
+2GePEVq4BQUlCttgB7HHmWy8lPBeFKZ8G7ZTecRGDdEriwW67WBP5T0bPT90
+CtIsRRP5xEaXoG9HCu4+gE1UwLOxsmWFoyKjA+yovOKgcETGkK0i2EC9Dzj4
+J+vAgjbx44n84mDmiN2iB1wxWBH6FXJwc+1lhKePJvKMgw2paRem/v4IkHpP
+GCMtxcg31Vo8kW/G6PtbUspRlTJYQ9bnY4z/f0+M550cf0O9P+R4BZV/Mybx
+MgvyyfF4Hsrx+HtFjpdQ+SjHX4URQsvxeL7NnMSXKD3JsS6hj5Ucx1H6kmMd
+Kg/l+CKlNzkef//IcTSlPzkez085jqT0KMcaZH3qsybxeUqfcjyNyls5/hdn
+MzEX
+            "]]}, "Charting`Private`Tag#2"]}}, <|
+       "HighlightElements" -> <|
+         "Label" -> {"XYLabel"}, "Ball" -> {"InterpolatedBall"}|>, 
+        "LayoutOptions" -> <|
+         "PanelPlotLayout" -> <||>, 
+          "PlotRange" -> {{1.2800000000000002`, 8.}, {0., 1.1}}, 
+          "Frame" -> {{True, True}, {True, True}}, 
+          "AxesOrigin" -> {1.2800000000000031`, 0}, 
+          "ImageSize" -> {420, 420/GoldenRatio}, "Axes" -> {True, True}, 
+          "LabelStyle" -> {}, "AspectRatio" -> GoldenRatio^(-1), 
+          "DefaultStyle" -> {
+            Directive[
+             PointSize[
+              Rational[1, 90]], 
+             AbsoluteThickness[2], 
+             RGBColor[1., 0.68, 0.28]], 
+            Directive[
+             PointSize[
+              Rational[1, 90]], 
+             AbsoluteThickness[2], 
+             RGBColor[0.4, 0.88, 1.]]}, 
+          "HighlightLabelingFunctions" -> <|"CoordinatesToolOptions" -> ({
+              (Identity[#]& )[
+               Part[#, 1]], 
+              (Identity[#]& )[
+               Part[#, 2]]}& ), 
+            "ScalingFunctions" -> {{Identity, Identity}, {
+              Identity, Identity}}|>, "Primitives" -> {}, "GCFlag" -> False|>,
+         "Meta" -> <|
+         "DefaultHighlight" -> {"Dynamic", None}, "Index" -> {}, "Function" -> 
+          ListLinePlot, "GroupHighlight" -> False|>|>, 
+       "DynamicHighlight"]], {{}, {}}}, InsetBox[
+     TemplateBox[{"\"a* = 0.00\"", "\"a* = 0.98\""},
+      "LineLegend",
+      DisplayFunction->(FormBox[
+        StyleBox[
+         StyleBox[
+          PaneBox[
+           TagBox[
+            GridBox[{{
+               TagBox[
+                GridBox[{{
+                   GraphicsBox[{{
+                    Directive[
+                    EdgeForm[
+                    Directive[
+                    Opacity[0.3], 
+                    GrayLevel[0]]], 
+                    PointSize[0.5], 
+                    AbsoluteThickness[2], 
+                    RGBColor[0.4, 0.88, 1.]], {
+                    LineBox[{{0, 12.5}, {20, 12.5}}]}}, {
+                    Directive[
+                    EdgeForm[
+                    Directive[
+                    Opacity[0.3], 
+                    GrayLevel[0]]], 
+                    PointSize[0.5], 
+                    AbsoluteThickness[2], 
+                    RGBColor[0.4, 0.88, 1.]], {}}}, AspectRatio -> Full, 
+                    ImageSize -> {20, 12.5}, PlotRangePadding -> None, 
+                    ImagePadding -> Automatic, 
+                    BaselinePosition -> (Scaled[0.18000000000000002`] -> 
+                    Baseline)], #}, {
+                   GraphicsBox[{{
+                    Directive[
+                    EdgeForm[
+                    Directive[
+                    Opacity[0.3], 
+                    GrayLevel[0]]], 
+                    PointSize[0.5], 
+                    AbsoluteThickness[2], 
+                    RGBColor[1., 0.68, 0.28]], {
+                    LineBox[{{0, 12.5}, {20, 12.5}}]}}, {
+                    Directive[
+                    EdgeForm[
+                    Directive[
+                    Opacity[0.3], 
+                    GrayLevel[0]]], 
+                    PointSize[0.5], 
+                    AbsoluteThickness[2], 
+                    RGBColor[1., 0.68, 0.28]], {}}}, AspectRatio -> Full, 
+                    ImageSize -> {20, 12.5}, PlotRangePadding -> None, 
+                    ImagePadding -> Automatic, 
+                    BaselinePosition -> (Scaled[0.18000000000000002`] -> 
+                    Baseline)], #2}}, 
+                 GridBoxAlignment -> {
+                  "Columns" -> {Center, Left}, "Rows" -> {{Baseline}}}, 
+                 AutoDelete -> False, 
+                 GridBoxDividers -> {
+                  "Columns" -> {{False}}, "Rows" -> {{False}}}, 
+                 GridBoxItemSize -> {"Columns" -> {{All}}, "Rows" -> {{All}}},
+                  GridBoxSpacings -> {
+                  "Columns" -> {{0.5}}, "Rows" -> {{0.8}}}], "Grid"]}}, 
+             GridBoxAlignment -> {"Columns" -> {{Left}}, "Rows" -> {{Top}}}, 
+             AutoDelete -> False, 
+             GridBoxItemSize -> {
+              "Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}}, 
+             GridBoxSpacings -> {"Columns" -> {{1}}, "Rows" -> {{0}}}], 
+            "Grid"], Alignment -> Left, AppearanceElements -> None, 
+           ImageMargins -> {{5, 5}, {5, 5}}, ImageSizeAction -> 
+           "ResizeToFit"], LineIndent -> 0, StripOnInput -> False], {
+          Directive[
+           GrayLevel[1], 11], FontFamily -> "Arial"}, Background -> Automatic,
+          StripOnInput -> False], TraditionalForm]& ),
+      Editable->True,
+      InterpretationFunction:>(RowBox[{"LineLegend", "[", 
+         RowBox[{
+           RowBox[{"{", 
+             RowBox[{
+               RowBox[{"Directive", "[", 
+                 RowBox[{
+                   RowBox[{"PointSize", "[", 
+                    FractionBox["1", "90"], "]"}], ",", 
+                   RowBox[{"AbsoluteThickness", "[", "2", "]"}], ",", 
+                   
+                   TemplateBox[<|"color" -> RGBColor[0.4, 0.88, 1.]|>, 
+                    "RGBColorSwatchTemplate"]}], "]"}], ",", 
+               RowBox[{"Directive", "[", 
+                 RowBox[{
+                   RowBox[{"PointSize", "[", 
+                    FractionBox["1", "90"], "]"}], ",", 
+                   RowBox[{"AbsoluteThickness", "[", "2", "]"}], ",", 
+                   
+                   TemplateBox[<|"color" -> RGBColor[1., 0.68, 0.28]|>, 
+                    "RGBColorSwatchTemplate"]}], "]"}]}], "}"}], ",", 
+           RowBox[{"{", 
+             RowBox[{#, ",", #2}], "}"}], ",", 
+           RowBox[{"LegendMarkers", "\[Rule]", 
+             RowBox[{"{", 
+               RowBox[{
+                 RowBox[{"{", 
+                   RowBox[{"False", ",", "Automatic"}], "}"}], ",", 
+                 RowBox[{"{", 
+                   RowBox[{"False", ",", "Automatic"}], "}"}]}], "}"}]}], ",", 
+           RowBox[{"Joined", "\[Rule]", 
+             RowBox[{"{", 
+               RowBox[{"True", ",", "True"}], "}"}]}], ",", 
+           RowBox[{"LabelStyle", "\[Rule]", 
+             RowBox[{"Directive", "[", 
+               RowBox[{
+                 
+                 TemplateBox[<|"color" -> GrayLevel[1]|>, 
+                  "GrayLevelColorSwatchTemplate"], ",", "11"}], "]"}]}], ",", 
+           
+           RowBox[{"LegendLayout", "\[Rule]", "\"Column\""}]}], "]"}]& )], 
+     Scaled[{0.18, 0.78}], ImageScaled[{0.5, 0.5}],
+     BaseStyle->{FontSize -> Larger},
+     FormatType->StandardForm]},
+   AspectRatio->NCache[GoldenRatio^(-1), 0.6180339887498948],
+   Axes->{True, True},
+   AxesLabel->{None, None},
+   AxesOrigin->{1.2800000000000031`, 0},
+   Background->RGBColor[0.03, 0.04, 0.08],
+   DefaultBaseStyle->{"PlotGraphics", "Graphics"},
+   DisplayFunction->Identity,
+   Epilog->{
+     Directive[
+      GrayLevel[0.7, 0.55], 
+      Dashing[{Small, Small}], 
+      AbsoluteThickness[1.2]], 
+     LineBox[{{6.4, 0}, {6.4, 1.05}}]},
+   Frame->{{True, True}, {True, True}},
+   FrameLabel->{{
+      FormBox[
+       TagBox["\"Normalized Line Flux\"", HoldForm], TraditionalForm], None}, {
+      FormBox[
+       TagBox["\"Observed Energy (keV)\"", HoldForm], TraditionalForm], None}},
+   FrameStyle->Directive[
+     GrayLevel[0.7], 11],
+   FrameTicks->{{Automatic, Automatic}, {Automatic, Automatic}},
+   GridLines->{None, None},
+   GridLinesStyle->Directive[
+     GrayLevel[0.5, 0.4]],
+   ImageSize->420,
+   Method->{
+    "AxisPadding" -> Scaled[0.02], "DefaultBoundaryStyle" -> Automatic, 
+     "DefaultGraphicsInteraction" -> {
+      "Version" -> 1.2, "TrackMousePosition" -> {True, False}, 
+       "Effects" -> {
+        "Highlight" -> {"ratio" -> 2}, "HighlightPoint" -> {"ratio" -> 2}, 
+         "Droplines" -> {
+          "freeformCursorMode" -> True, 
+           "placement" -> {"x" -> "All", "y" -> "None"}}}}, 
+     "DefaultMeshStyle" -> AbsolutePointSize[6], "DefaultPlotStyle" -> {
+       Directive[
+        RGBColor[0.24, 0.6, 0.8], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.95, 0.627, 0.1425], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.455, 0.7, 0.21], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.922526, 0.385626, 0.209179], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.578, 0.51, 0.85], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.772079, 0.431554, 0.102387], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0., 0.6, 0.6], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.9, 0.36, 0.684], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.56, 0.7, 0.], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.9, 0.54, 0.], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.585, 0.5976, 0.9], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.9, 0.45, 0.45], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[0.7632186717367254, 0.8174402144034898, 0.], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[
+        0.8554632469481959, 0.24885384718327969`, 0.8334053873948551], 
+        AbsoluteThickness[2]], 
+       Directive[
+        RGBColor[
+        0.032972823413648836`, 0.7396719749139476, 0.534700104525218], 
+        AbsoluteThickness[2]]}, "DomainPadding" -> Scaled[0.02], 
+     "RangePadding" -> Scaled[0.05], "OptimizePlotMarkers" -> True, 
+     "IncludeHighlighting" -> Automatic, "HighlightStyle" -> Automatic, 
+     "OptimizePlotMarkers" -> True, "IncludeHighlighting" -> "CurrentSet", 
+     "HighlightStyle" -> Automatic, "OptimizePlotMarkers" -> True, 
+     "CoordinatesToolOptions" -> {"DisplayFunction" -> ({
+         (Identity[#]& )[
+          Part[#, 1]], 
+         (Identity[#]& )[
+          Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+         (Identity[#]& )[
+          Part[#, 1]], 
+         (Identity[#]& )[
+          Part[#, 2]]}& )}},
+   PlotInteractivity:>True,
+   PlotLabel->FormBox[
+     StyleBox[
+     "\"Relativistic Fe K\[Alpha] Line Profile (i = 35\[Degree])\"", 
+      GrayLevel[1], 13, Bold, StripOnInput -> False], TraditionalForm],
+   PlotRange->{{1.2800000000000002`, 8.}, {0., 1.1}},
+   PlotRangeClipping->True,
+   PlotRangePadding->{{None, None}, {None, None}},
+   Ticks->{Automatic, Automatic}],
+  InterpretTemplate[Legended[
+    Graphics[{{}, 
+      Annotation[{{{}, {}, 
+         Annotation[{
+           Hue[0.67, 0.6, 0.6], 
+           Directive[
+            PointSize[
+             Rational[1, 90]], 
+            AbsoluteThickness[2], 
+            RGBColor[0.4, 0.88, 1.]], 
+           Line[CompressedData["
+1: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
+            "]]}, "Charting`Private`Tag#1"], 
+         Annotation[{
+           Hue[0.9060679774997897, 0.6, 0.6], 
+           Directive[
+            PointSize[
+             Rational[1, 90]], 
+            AbsoluteThickness[2], 
+            RGBColor[1., 0.68, 0.28]], 
+           Line[CompressedData["
+1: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
+MzEX
+            "]]}, "Charting`Private`Tag#2"]}}, <|
+       "HighlightElements" -> <|
+         "Label" -> {"XYLabel"}, "Ball" -> {"InterpolatedBall"}|>, 
+        "LayoutOptions" -> <|
+         "PanelPlotLayout" -> <||>, 
+          "PlotRange" -> {{1.2800000000000002`, 8.}, {0., 1.1}}, 
+          "Frame" -> {{True, True}, {True, True}}, 
+          "AxesOrigin" -> {1.2800000000000031`, 0}, 
+          "ImageSize" -> {420, 420/GoldenRatio}, "Axes" -> {True, True}, 
+          "LabelStyle" -> {}, "AspectRatio" -> GoldenRatio^(-1), 
+          "DefaultStyle" -> {
+            Directive[
+             PointSize[
+              Rational[1, 90]], 
+             AbsoluteThickness[2], 
+             RGBColor[1., 0.68, 0.28]], 
+            Directive[
+             PointSize[
+              Rational[1, 90]], 
+             AbsoluteThickness[2], 
+             RGBColor[0.4, 0.88, 1.]]}, 
+          "HighlightLabelingFunctions" -> <|"CoordinatesToolOptions" -> ({
+              (Identity[#]& )[
+               Part[#, 1]], 
+              (Identity[#]& )[
+               Part[#, 2]]}& ), 
+            "ScalingFunctions" -> {{Identity, Identity}, {
+              Identity, Identity}}|>, "Primitives" -> {}, "GCFlag" -> False|>,
+         "Meta" -> <|
+         "DefaultHighlight" -> {"Dynamic", None}, "Index" -> {}, "Function" -> 
+          ListLinePlot, "GroupHighlight" -> False|>|>, 
+       "DynamicHighlight"], {{}, {}}}, {
+     DisplayFunction -> Identity, DisplayFunction -> Identity, 
+      PlotInteractivity :> $PlotInteractivity, 
+      DefaultBaseStyle -> {"PlotGraphics", "Graphics"}, DisplayFunction -> 
+      Identity, PlotInteractivity :> $PlotInteractivity, 
+      DefaultBaseStyle -> {"PlotGraphics", "Graphics"}, AspectRatio -> 
+      GoldenRatio^(-1), Axes -> {True, True}, AxesLabel -> {None, None}, 
+      AxesOrigin -> {1.2800000000000031`, 0}, Background -> 
+      RGBColor[0.03, 0.04, 0.08], DisplayFunction :> Identity, Epilog -> {
+        Directive[
+         GrayLevel[0.7, 0.55], 
+         Dashing[{Small, Small}], 
+         AbsoluteThickness[1.2]], 
+        Line[{{6.4, 0}, {6.4, 1.05}}]}, Frame -> {{True, True}, {True, True}},
+       FrameLabel -> {{
+         HoldForm["Normalized Line Flux"], None}, {
+         HoldForm["Observed Energy (keV)"], None}}, FrameStyle -> Directive[
+        GrayLevel[0.7], 11], 
+      FrameTicks -> {{Automatic, Automatic}, {Automatic, Automatic}}, 
+      GridLines -> {None, None}, GridLinesStyle -> Directive[
+        GrayLevel[0.5, 0.4]], ImageSize -> 420, 
+      Method -> {
+       "AxisPadding" -> Scaled[0.02], "DefaultBoundaryStyle" -> Automatic, 
+        "DefaultGraphicsInteraction" -> {
+         "Version" -> 1.2, "TrackMousePosition" -> {True, False}, 
+          "Effects" -> {
+           "Highlight" -> {"ratio" -> 2}, "HighlightPoint" -> {"ratio" -> 2}, 
+            "Droplines" -> {
+             "freeformCursorMode" -> True, 
+              "placement" -> {"x" -> "All", "y" -> "None"}}}}, 
+        "DefaultMeshStyle" -> AbsolutePointSize[6], "DefaultPlotStyle" -> {
+          Directive[
+           RGBColor[0.24, 0.6, 0.8], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.95, 0.627, 0.1425], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.455, 0.7, 0.21], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.922526, 0.385626, 0.209179], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.578, 0.51, 0.85], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.772079, 0.431554, 0.102387], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0., 0.6, 0.6], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.9, 0.36, 0.684], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.56, 0.7, 0.], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.9, 0.54, 0.], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.585, 0.5976, 0.9], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.9, 0.45, 0.45], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[0.7632186717367254, 0.8174402144034898, 0.], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[
+           0.8554632469481959, 0.24885384718327969`, 0.8334053873948551], 
+           AbsoluteThickness[2]], 
+          Directive[
+           RGBColor[
+           0.032972823413648836`, 0.7396719749139476, 0.534700104525218], 
+           AbsoluteThickness[2]]}, "DomainPadding" -> Scaled[0.02], 
+        "RangePadding" -> Scaled[0.05], "OptimizePlotMarkers" -> True, 
+        "IncludeHighlighting" -> Automatic, "HighlightStyle" -> Automatic, 
+        "OptimizePlotMarkers" -> True, "IncludeHighlighting" -> "CurrentSet", 
+        "HighlightStyle" -> Automatic, "OptimizePlotMarkers" -> True, 
+        "CoordinatesToolOptions" -> {"DisplayFunction" -> ({
+            (Identity[#]& )[
+             Part[#, 1]], 
+            (Identity[#]& )[
+             Part[#, 2]]}& ), "CopiedValueFunction" -> ({
+            (Identity[#]& )[
+             Part[#, 1]], 
+            (Identity[#]& )[
+             Part[#, 2]]}& )}}, 
+      PlotInteractivity :> <|
+       "SystemLimits" -> 25, "UserLimits" -> 50, "UserInteractivity" -> 
+        True|>, PlotLabel -> 
+      Style["Relativistic Fe K\[Alpha] Line Profile (i = 35\[Degree])", 
+        GrayLevel[1], 13, Bold], 
+      PlotRange -> {{1.2800000000000002`, 8.}, {0., 1.1}}, PlotRangeClipping -> 
+      True, PlotRangePadding -> {{None, None}, {None, None}}, 
+      Ticks -> {Automatic, Automatic}, 
+      PlotInteractivity :> $PlotInteractivity}], 
+    Placed[
+     Unevaluated[
+      LineLegend[{
+        Directive[
+         PointSize[
+          Rational[1, 90]], 
+         AbsoluteThickness[2], 
+         RGBColor[0.4, 0.88, 1.]], 
+        Directive[
+         PointSize[
+          Rational[1, 90]], 
+         AbsoluteThickness[2], 
+         RGBColor[1., 0.68, 0.28]]}, {"a* = 0.00", "a* = 0.98"}, 
+       LegendMarkers -> {{False, Automatic}, {False, Automatic}}, 
+       Joined -> {True, True}, LabelStyle -> Directive[
+         GrayLevel[1], 11], LegendLayout -> "Column"]], {0.18, 0.78}, 
+     Identity]]& ],
+  AutoDelete->True,
+  Editable->True,
+  SelectWithContents->False,
+  Selectable->True]], "Output",
+ CellLabel->"Out[2]=",
+ CellID->105372,ExpressionUUID->"dad22e9d-3b2d-4559-afcb-ba86ebbbf7e8"]
+}, Open  ]]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["See Also", "SeeAlsoSection",
+ CellID->105542,ExpressionUUID->"d4ba3826-933a-415b-8fcd-4de68c2f944a"],
+
+Cell[TextData[{
+ Cell[BoxData[
+  ButtonBox["BlackHoleSpectrum",
+   BaseStyle->"Link",
+   ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleSpectrum"]],
+   "InlineSeeAlsoFunction",ExpressionUUID->
+  "1d61af45-5ef8-47bf-9c7b-a3b7dd7ab0cc"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  ButtonBox["BlackHolePolarizationPlot",
+   BaseStyle->"Link",
+   ButtonData->
+    "paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHolePolarizationPlot"]], 
+  "InlineSeeAlsoFunction",ExpressionUUID->
+  "7b593ce6-df90-4253-9b7b-06aef54a55e1"],
+ " \[FilledVerySmallSquare] ",
+ Cell[BoxData[
+  ButtonBox["BlackHoleRender",
+   BaseStyle->"Link",
+   ButtonData->"paclet:ArnoudBuzing/EventHorizonLink/ref/BlackHoleRender"]], 
+  "InlineSeeAlsoFunction",ExpressionUUID->
+  "5f5cc6e8-559f-488b-8da1-3fa0deb4516c"]
+}], "SeeAlso",
+ CellID->105559,ExpressionUUID->"32229583-1f88-4030-ab5d-6d732a9131dc"]
+}, Open  ]],
+
+Cell[CellGroupData[{
+
+Cell["Related Guides", "MoreAboutSection",
+ CellID->105576,ExpressionUUID->"a91059c3-4314-4e94-9965-416ef4b9a53f"],
+
+Cell[TextData[ButtonBox["EventHorizonLink Black Hole Simulation",
+ BaseStyle->"Link",
+ ButtonData->
+  "paclet:ArnoudBuzing/EventHorizonLink/guide/EventHorizonLink"]], "MoreAbout",\
+
+ CellID->105593,ExpressionUUID->"13c7e135-30d6-4de9-9875-80d83a24ba53"]
+}, Open  ]]
+},
+Saveable->True,
+TaggingRules-><|
+ "InformationPopup" -> False, 
+  "Metadata" -> <|
+   "context" -> "ArnoudBuzing`EventHorizonLink`", "uri" -> 
+    "ArnoudBuzing/EventHorizonLink/ref/BlackHoleSpectrumPlot", "type" -> 
+    "Symbol", "title" -> "BlackHoleSpectrumPlot", "paclet" -> 
+    "ArnoudBuzing/EventHorizonLink"|>|>,
+FrontEndVersion->"15.0 for Mac OS X ARM (64-bit) (July 2, 2026)",
+StyleDefinitions->FrontEnd`FileName[{"Wolfram"}, "FunctionPageStylesExt.nb", 
+  CharacterEncoding -> "UTF-8"],
+ExpressionUUID->"e1e6cb98-d921-413a-b599-7933d1a8dddc"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[576, 22, 119, 1, 70, "CategorizationSection",ExpressionUUID->"7b81e224-5059-41a3-8d85-6a1fc5eefee7",
+ CellID->105389],
+Cell[698, 25, 131, 2, 70, "Categorization",ExpressionUUID->"5257af5b-4963-4f1c-828b-48c0ba25a831",
+ CellID->105406],
+Cell[832, 29, 154, 2, 70, "Categorization",ExpressionUUID->"6547bf10-8118-4a02-b59e-c7a36a17514d",
+ CellID->105423],
+Cell[989, 33, 151, 2, 70, "Categorization",ExpressionUUID->"081671fa-baa4-409a-a1ab-dab38ad25c84",
+ CellID->105440],
+Cell[1143, 37, 174, 3, 70, "Categorization",ExpressionUUID->"6a955f45-266d-43e0-b874-0b3c7295ac5c",
+ CellID->105457]
+}, Closed]],
+Cell[CellGroupData[{
+Cell[1354, 45, 115, 1, 70, "ObjectName",ExpressionUUID->"b24c7ea6-1140-47c5-846b-dfc0b5b100a2",
+ CellID->105474],
+Cell[1472, 48, 1078, 26, 70, "Usage",ExpressionUUID->"7ac22da4-11c6-4adc-a40c-a24e51cf751c",
+ CellID->105491],
+Cell[CellGroupData[{
+Cell[2575, 78, 115, 1, 70, "NotesSection",ExpressionUUID->"1f56794d-e876-49a8-bbd0-78aa6f6e5251",
+ CellID->105508],
+Cell[2693, 81, 232, 4, 70, "Notes",ExpressionUUID->"966a3559-9b84-4996-b619-df85e670586a",
+ CellID->105287]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[2974, 91, 120, 1, 70, "PrimaryExamplesSection",ExpressionUUID->"937dbe37-c1ce-41e6-b437-14294fc96d05",
+ CellID->105525],
+Cell[3097, 94, 215, 4, 70, "ExampleText",ExpressionUUID->"c2aa4a5d-a4b6-4287-ba48-85f03d5d507d",
+ CellID->105304],
+Cell[CellGroupData[{
+Cell[3337, 102, 193, 4, 70, "Input",ExpressionUUID->"ea58cb11-4def-4a1c-aadb-21f1bfb54086",
+ CellID->105321],
+Cell[3533, 108, 126, 2, 70, "Output",ExpressionUUID->"cb105edf-bc50-4bf3-8a00-3b81c7c001c5",
+ CellID->105338]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[3696, 115, 359, 8, 70, "Input",ExpressionUUID->"31d54581-3147-40bc-a53c-69b6e2444c99",
+ CellID->105355],
+Cell[4058, 125, 43145, 894, 70, "Output",ExpressionUUID->"dad22e9d-3b2d-4559-afcb-ba86ebbbf7e8",
+ CellID->105372]
+}, Open  ]]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[47252, 1025, 106, 1, 70, "SeeAlsoSection",ExpressionUUID->"d4ba3826-933a-415b-8fcd-4de68c2f944a",
+ CellID->105542],
+Cell[47361, 1028, 888, 23, 70, "SeeAlso",ExpressionUUID->"32229583-1f88-4030-ab5d-6d732a9131dc",
+ CellID->105559]
+}, Open  ]],
+Cell[CellGroupData[{
+Cell[48286, 1056, 114, 1, 70, "MoreAboutSection",ExpressionUUID->"a91059c3-4314-4e94-9965-416ef4b9a53f",
+ CellID->105576],
+Cell[48403, 1059, 253, 5, 70, "MoreAbout",ExpressionUUID->"13c7e135-30d6-4de9-9875-80d83a24ba53",
+ CellID->105593]
+}, Open  ]]
+}
+]
+*)
+
+(* End of internal cache information *)

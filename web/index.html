@@ -962,6 +962,64 @@ BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "WindingNumber"]</pre>
           </details>
         </div>
       </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/eht_polarization_swirl.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Walker&ndash;Penrose Polarization</span>
+          <h2>28. EHT Polarized Synchrotron &amp; Magnetic Field Swirl</h2>
+          <p>
+            Parallel-transporting synchrotron electric vector polarization angles (EVPA) along curved Kerr geodesics via the exact Walker&ndash;Penrose constant reveals the signature Event Horizon Telescope swirl around an M87*-like ring.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHolePolarizationPlot[
+  "Spin" -&gt; 0.92,
+  "Inclination" -&gt; 70.0,
+  "MagneticField" -&gt; "Helical"
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/xray_iron_line_profile.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">X-Ray Spectroscopy</span>
+          <h2>29. Relativistic 6.4 keV Fe K&alpha; Line Broadening</h2>
+          <p>
+            Spinning up the Kerr parameter from a* = 0 to 0.98 drags the inner disk edge deeper into the gravitational well, skewing the 6.4 keV iron K&alpha; emission line into an extended relativistic red wing.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleSpectrumPlot[{0.0, 0.98}, 35.0]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/kerr_3d_tidal_disruption.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">3D Relativistic Tides</span>
+          <h2>30. 3D Kerr Tidal Disruption (Spaghettification)</h2>
+          <p>
+            Integrating 220 stellar test particles on a close inclined pass around a rapidly spinning Kerr black hole (a* = 0.95) visualizes extreme general-relativistic tidal stretching past the oblate ergosphere.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleTidalPlot3D[
+  1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30,
+  "Snapshot" -&gt; All
+]</pre>
+          </details>
+        </div>
+      </article>
     </div>
   </main>
 
