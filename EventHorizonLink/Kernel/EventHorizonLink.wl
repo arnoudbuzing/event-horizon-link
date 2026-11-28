@@ -7,7 +7,8 @@ EventHorizonLibraryVersion::usage =
 
 BlackHoleProperties::usage =
   "BlackHoleProperties[mass] returns an Association of characteristic Schwarzschild radii in geometric units (G = c = 1).\n" <>
-  "BlackHoleProperties[mass, spin] returns characteristic Kerr black hole radii for dimensionless spin a* in [-1, 1].";
+  "BlackHoleProperties[mass, spin] returns characteristic Kerr black hole radii for dimensionless spin a* in [-1, 1].\n" <>
+  "BlackHoleProperties[mass, spin, charge] returns characteristic Kerr-Newman black hole radii for dimensionless spin and electric charge satisfying a*^2 + q*^2 <= 1.";
 
 TraceNullGeodesic::usage =
   "TraceNullGeodesic[mass, impactParameter] integrates an equatorial Schwarzschild null geodesic starting at {-startX, impactParameter} and returns a list of {x, y} points.";
@@ -23,7 +24,7 @@ BlackHoleOrbitPlot::usage =
   "BlackHoleOrbitPlot[mass, r0, vr0, vphi0] plots a relativistic massive-particle orbit (perihelion precession, zoom-whirl, or plunge) around a Schwarzschild black hole.";
 
 BlackHoleShadowCurve::usage =
-  "BlackHoleShadowCurve[mass, spin, inclination] returns Bardeen's exact analytical Kerr black hole shadow boundary {alpha, beta} in the observer's sky plane.";
+  "BlackHoleShadowCurve[mass, spin, inclination] returns Bardeen's exact analytical Kerr or Kerr-Newman black hole shadow boundary {alpha, beta} in the observer's sky plane.";
 
 TraceKerrOrbit::usage =
   "TraceKerrOrbit[mass, spin, r0, theta0, vr0, vtheta0, vphi0] integrates an exact 3D Kerr timelike geodesic in Boyer-Lindquist coordinates, returning a list of {x, y, z} points.";
@@ -34,8 +35,11 @@ BlackHoleOrbitPlot3D::usage =
 BinaryBlackHoleRender::usage =
   "BinaryBlackHoleRender[] renders a relativistic raytraced Image of an orbiting Majumdar-Papapetrou binary black hole system with secondary eyebrow shadows and an optional circumbinary accretion disk.";
 
+WormholeRender::usage =
+  "WormholeRender[] renders a relativistic raytraced Image of a traversable Morris-Thorne wormhole connecting two distinct universes.";
+
 BlackHoleRender::usage =
-  "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild or rotating Kerr black hole with a glowing Doppler-beamed accretion disk, optional polar jets, free-fall observer frame, volumetric torus, and diagnostic maps.";
+  "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild, rotating Kerr, or charged Kerr-Newman black hole with a glowing Doppler-beamed accretion disk, optional polar jets, free-fall observer frame, 360-degree panoramas, and stereoscopic 3D output.";
 
 Begin["`Private`"];
 
@@ -200,6 +204,50 @@ $libRenderBinaryFn := $libRenderBinaryFn =
     $Failed
   ];
 
+$libKerrNewmanPropsFn := $libKerrNewmanPropsFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_kerr_newman_properties",
+      {Real, Real, Real},
+      {Real, 1}
+    ],
+    $Failed
+  ];
+
+$libKerrNewmanShadowCurveFn := $libKerrNewmanShadowCurveFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_kerr_newman_shadow_curve",
+      {Real, Real, Real, Real, Integer},
+      {Real, 2}
+    ],
+    $Failed
+  ];
+
+$libRenderKerrV2Fn := $libRenderKerrV2Fn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_render_kerr_v2",
+      {Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, Real, Integer, Real, Integer, Integer, Integer, Real, {Real, 3}},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libRenderWormholeFn := $libRenderWormholeFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_render_wormhole",
+      {Integer, Integer, Real, Real, Real, Real, Real, Integer, {Real, 3}, {Real, 3}},
+      {Real, 3}
+    ],
+    $Failed
+  ];
+
 EventHorizonLibraryVersion::nolib = "The native EventHorizonLink simulation library could not be found for `1`.";
 
 EventHorizonLibraryVersion[] := Module[{fn = $libVersionFn},
@@ -210,26 +258,32 @@ EventHorizonLibraryVersion[] := Module[{fn = $libVersionFn},
   fn[]
 ];
 
-BlackHoleProperties::badargs = "Mass must be positive and dimensionless spin must lie in [-1, 1].";
+BlackHoleProperties::badargs = "Mass must be positive and dimensionless spin and charge must satisfy a*^2 + q*^2 <= 1.";
 
-BlackHoleProperties[mass_?NumericQ] := BlackHoleProperties[mass, 0.0];
+BlackHoleProperties[mass_?NumericQ] := BlackHoleProperties[mass, 0.0, 0.0];
 
-BlackHoleProperties[mass_?NumericQ, spin_?NumericQ] := Module[{fn = $libPropertiesFn, m, a, vals},
+BlackHoleProperties[mass_?NumericQ, spin_?NumericQ] := BlackHoleProperties[mass, spin, 0.0];
+
+BlackHoleProperties[mass_?NumericQ, spin_?NumericQ, charge_?NumericQ] := Module[
+  {fn, m, a, q, vals},
+  m = N[mass];
+  a = N[spin];
+  q = N[charge];
+  If[!NumericQ[m] || m <= 0 || !NumericQ[a] || !NumericQ[q] || a^2 + q^2 > 1.0 + 10^-12,
+    Message[BlackHoleProperties::badargs];
+    Return[$Failed]
+  ];
+  fn = If[q == 0.0, $libPropertiesFn, $libKerrNewmanPropsFn];
   If[fn === $Failed,
     Message[EventHorizonLibraryVersion::nolib, $SystemID];
     Return[$Failed]
   ];
-  m = N[mass];
-  a = N[spin];
-  If[!NumericQ[m] || m <= 0 || !NumericQ[a] || Abs[a] > 1.0,
-    Message[BlackHoleProperties::badargs];
-    Return[$Failed]
-  ];
-  vals = fn[m, a];
+  vals = If[q == 0.0, fn[m, a], fn[m, a, q]];
   If[!ListQ[vals] || Length[vals] != 10, Return[$Failed]];
   <|
     "Mass" -> vals[[1]],
     "Spin" -> vals[[2]],
+    "Charge" -> q * vals[[1]],
     "OuterHorizon" -> vals[[3]],
     "InnerHorizon" -> vals[[4]],
     "EquatorialErgosphere" -> vals[[5]],
@@ -374,14 +428,16 @@ BlackHoleOrbitPlot[mass_?NumericQ, r0_?NumericQ, vr0_?NumericQ, vphi0_?NumericQ,
   ];
 
 Options[BlackHoleShadowCurve] = {
-  "Samples" -> 200
+  "Samples" -> 200,
+  "Charge" -> 0.0
 };
 
 BlackHoleShadowCurve[mass_?NumericQ, spin_?NumericQ, inclination_?NumericQ, opts : OptionsPattern[]] :=
-  Module[{fn = $libKerrShadowCurveFn, n},
+  Module[{fn = $libKerrNewmanShadowCurveFn, n, q},
     If[fn === $Failed, Message[EventHorizonLibraryVersion::nolib, $SystemID]; Return[$Failed]];
     n = Round[OptionValue["Samples"]];
-    fn[N[mass], N[spin], N[inclination], n]
+    q = N[OptionValue["Charge"]];
+    fn[N[mass], N[spin], q, N[inclination], n]
   ];
 
 BlackHoleShadowCurve[mass_?NumericQ, spin_?NumericQ, opts : OptionsPattern[]] :=
@@ -476,10 +532,42 @@ BinaryBlackHoleRender[opts : OptionsPattern[]] := Module[
   Image[raw, "Real", ColorSpace -> "RGB"]
 ];
 
+Options[WormholeRender] = {
+  ImageSize -> {640, 360},
+  "ThroatRadius" -> 1.5,
+  "CameraPosition" -> 8.0,
+  "Yaw" -> 0.0,
+  "Pitch" -> 0.0,
+  "FieldOfView" -> 55.0,
+  "Projection" -> "Perspective",
+  "BackgroundImageA" -> None,
+  "BackgroundImageB" -> None
+};
+
+WormholeRender[opts : OptionsPattern[]] := Module[
+  {fn = $libRenderWormholeFn, size, width, height, b0, camL, yaw, pitch, fov, eqInt, bgA, bgB, raw},
+  If[fn === $Failed, Message[EventHorizonLibraryVersion::nolib, $SystemID]; Return[$Failed]];
+  size = OptionValue[ImageSize];
+  {width, height} = If[ListQ[size] && Length[size] == 2, Round[size], {Round[size], Round[size * 9 / 16]}];
+  b0 = N[OptionValue["ThroatRadius"]];
+  camL = N[OptionValue["CameraPosition"]];
+  yaw = N[OptionValue["Yaw"]];
+  pitch = N[OptionValue["Pitch"]];
+  fov = N[OptionValue["FieldOfView"]];
+  eqInt = If[OptionValue["Projection"] === "Equirectangular", 1, 0];
+  bgA = toBackgroundTensor[OptionValue["BackgroundImageA"]];
+  bgB = toBackgroundTensor[OptionValue["BackgroundImageB"]];
+  If[bgA === $Failed || bgB === $Failed, Message[BlackHoleRender::badbg]; Return[$Failed]];
+  raw = fn[width, height, b0, camL, yaw, pitch, fov, eqInt, bgA, bgB];
+  If[!ArrayQ[raw, 3], Return[$Failed]];
+  Image[raw, "Real", ColorSpace -> "RGB"]
+];
+
 Options[BlackHoleRender] = {
   ImageSize -> {640, 360},
   "Mass" -> 1.0,
   "Spin" -> 0.0,
+  "Charge" -> 0.0,
   "Metric" -> Automatic,
   "CameraDistance" -> 18.0,
   "Inclination" -> 14.0,
@@ -493,10 +581,14 @@ Options[BlackHoleRender] = {
   "ObserverFrame" -> "Static",
   "DiskThickness" -> 0.0,
   "RenderMode" -> "Realistic",
+  "Projection" -> "Perspective",
+  "Stereo" -> False,
+  "StereoBaseline" -> 0.45,
+  "SkyMap" -> Automatic,
   "BackgroundImage" -> None
 };
 
-BlackHoleRender::badspin = "Dimensionless spin `1` must lie strictly inside (-0.9999, 0.9999) for Kerr raytracing.";
+BlackHoleRender::badspin = "Dimensionless spin `1` and charge `2` must satisfy spin^2 + charge^2 < 0.9999 for Kerr-Newman raytracing.";
 BlackHoleRender::badbg = "BackgroundImage must be None or an Image.";
 
 toBackgroundTensor[None] := {{{0.0, 0.0, 0.0}}};
@@ -507,34 +599,40 @@ toBackgroundTensor[img_?ImageQ] := Module[{rgb},
 toBackgroundTensor[_] := $Failed;
 
 BlackHoleRender[opts : OptionsPattern[]] := Module[
-  {size, width, height, mass, spin, metric, useKerr, camDist, inc, diskInOpt, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, jetsOpt, jets, freeFall, diskThick, modeOpt, modeInt, needsFull, bgOpt, bgTensor, props, fn, raw},
+  {size, width, height, mass, spin, charge, metric, useKerr, camDist, inc, diskInOpt, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, jetsOpt, jets, freeFall, diskThick, modeOpt, modeInt, projInt, stereoOpt, stereoInt, baseline, needsV2, skyOpt, bgOpt, bgTensor, props, fn, raw},
   size = OptionValue[ImageSize];
   {width, height} = If[ListQ[size] && Length[size] == 2, Round[size], {Round[size], Round[size * 9 / 16]}];
   mass = N[OptionValue["Mass"]];
   spin = N[OptionValue["Spin"]];
+  charge = N[OptionValue["Charge"]];
   jetsOpt = OptionValue["Jets"];
   jets = Which[TrueQ[jetsOpt], 1.0, jetsOpt === False || jetsOpt === None, 0.0, NumericQ[jetsOpt], N[jetsOpt], True, 0.0];
   freeFall = If[OptionValue["ObserverFrame"] === "FreeFall", 1, 0];
   diskThick = N[OptionValue["DiskThickness"]];
   modeOpt = OptionValue["RenderMode"];
   modeInt = Switch[modeOpt, "Redshift", 1, "WindingNumber", 2, "TimeDelay", 3, _, 0];
-  needsFull = jets > 0.0 || freeFall == 1 || diskThick > 0.0 || modeInt != 0;
+  projInt = If[OptionValue["Projection"] === "Equirectangular", 1, 0];
+  stereoOpt = OptionValue["Stereo"];
+  stereoInt = Switch[stereoOpt, "Anaglyph", 1, True, 1, "SideBySide", 2, _, 0];
+  baseline = N[OptionValue["StereoBaseline"]];
+  needsV2 = jets > 0.0 || freeFall == 1 || diskThick > 0.0 || modeInt != 0 || charge != 0.0 || projInt != 0 || stereoInt != 0;
 
   metric = OptionValue["Metric"];
   useKerr = Switch[metric,
     "Kerr", True,
+    "KerrNewman", True,
     "Schwarzschild", False,
-    _, spin != 0.0 || needsFull
+    _, spin != 0.0 || needsV2
   ];
-  If[useKerr && (!NumericQ[spin] || Abs[spin] >= 0.9999),
-    Message[BlackHoleRender::badspin, spin];
+  If[useKerr && (!NumericQ[spin] || !NumericQ[charge] || spin^2 + charge^2 >= 0.9999),
+    Message[BlackHoleRender::badspin, spin, charge];
     Return[$Failed]
   ];
   camDist = N[OptionValue["CameraDistance"]];
   inc = N[OptionValue["Inclination"]];
   diskInOpt = OptionValue["DiskInnerRadius"];
   diskIn = If[diskInOpt === Automatic,
-    props = BlackHoleProperties[mass, If[useKerr, spin, 0.0]];
+    props = BlackHoleProperties[mass, If[useKerr, spin, 0.0], If[useKerr, charge, 0.0]];
     If[!AssociationQ[props], Return[$Failed]];
     If[spin >= 0.0, props["ProgradeISCO"], props["RetrogradeISCO"]],
     N[diskInOpt]
@@ -544,7 +642,8 @@ BlackHoleRender[opts : OptionsPattern[]] := Module[
   showDisk = If[TrueQ[OptionValue["AccretionDisk"]], 1, 0];
   diskPhase = N[OptionValue["DiskPhase"]];
   hotSpot = N[OptionValue["HotSpot"]];
-  bgOpt = OptionValue["BackgroundImage"];
+  skyOpt = OptionValue["SkyMap"];
+  bgOpt = If[skyOpt === Automatic, OptionValue["BackgroundImage"], skyOpt];
   bgTensor = toBackgroundTensor[bgOpt];
   If[bgTensor === $Failed,
     Message[BlackHoleRender::badbg];
@@ -552,12 +651,12 @@ BlackHoleRender[opts : OptionsPattern[]] := Module[
   ];
 
   If[useKerr,
-    fn = $libRenderKerrFullFn;
+    fn = $libRenderKerrV2Fn;
     If[fn === $Failed,
       Message[EventHorizonLibraryVersion::nolib, $SystemID];
       Return[$Failed]
     ];
-    raw = fn[width, height, mass, spin, camDist, inc, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, jets, freeFall, diskThick, modeInt, bgTensor],
+    raw = fn[width, height, mass, spin, charge, camDist, inc, diskIn, diskOut, fov, showDisk, diskPhase, hotSpot, jets, freeFall, diskThick, modeInt, projInt, stereoInt, baseline, bgTensor],
     fn = $libRenderBlackHoleExFn;
     If[fn === $Failed,
       Message[EventHorizonLibraryVersion::nolib, $SystemID];

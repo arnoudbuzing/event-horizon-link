@@ -30,6 +30,10 @@ VIDEOS=(
   kerr_shadow_morph
   binary_black_hole_orbit
   thick_torus_and_diagnostics
+  wormhole_flythrough
+  kerr_newman_charge_sweep
+  black_hole_360_panorama
+  black_hole_stereo_anaglyph
 )
 
 for name in "${VIDEOS[@]}"; do

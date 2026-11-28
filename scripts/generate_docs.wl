@@ -394,6 +394,11 @@ buildSymbolNotebook[<|
       {"\"ObserverFrame\"", "\"Static\"", {"camera frame (", inline["\"Static\""], " or ", inline["\"FreeFall\""], ")"}},
       {"\"DiskThickness\"", "0.0", "volumetric accretion torus thickness (0 renders a razor-thin disk)"},
       {"\"RenderMode\"", "\"Realistic\"", {"output mode (", inline["\"Realistic\""], ", ", inline["\"Redshift\""], ", ", inline["\"WindingNumber\""], ", or ", inline["\"TimeDelay\""], ")"}},
+      {"\"Charge\"", "0.0", "dimensionless Kerr-Newman electric charge parameter q* = Q/M"},
+      {"\"Projection\"", "\"Perspective\"", {"camera projection (", inline["\"Perspective\""], " or ", inline["\"Equirectangular\""], ")"}},
+      {"\"Stereo\"", sysLink["False"], {"stereoscopic 3D mode (", inline[sysLink["False"]], ", ", inline["\"Anaglyph\""], ", or ", inline["\"SideBySide\""], ")"}},
+      {"\"StereoBaseline\"", "0.45", "stereoscopic eye separation in geometric units"},
+      {"\"SkyMap\"", sysLink["Automatic"], {"custom 360-degree equirectangular ", inline[sysLink["Image"]], " background"}},
       {"\"BackgroundImage\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox to gravitationally lens behind the black hole"}}
     }]
   },
@@ -555,6 +560,38 @@ buildSymbolNotebook[<|
   "SeeAlso" -> {"BlackHoleRender", "BlackHoleShadowCurve", "BlackHoleProperties"}
 |>];
 
+(* 12. WormholeRender *)
+buildSymbolNotebook[<|
+  "Symbol" -> "WormholeRender",
+  "Usage" -> {
+    {
+      RowBox[{"WormholeRender", "[", "]"}],
+      {"renders a relativistic raytraced ", inline[sysLink["Image"]], " of a traversable Morris-Thorne wormhole connecting two distinct universes."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Integrates exact null geodesics through an Ellis / Morris-Thorne traversable wormhole throat connecting Universe A (l > 0) and Universe B (l < 0)."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {sysLink["ImageSize"], RowBox[{"{", RowBox[{"640", ",", " ", "360"}], "}"}], "output image resolution in pixels"},
+      {"\"ThroatRadius\"", "1.5", "wormhole throat radius b0"},
+      {"\"CameraPosition\"", "8.0", "proper radial coordinate l of the observer (positive in Universe A, negative in Universe B)"},
+      {"\"Yaw\"", "0.0", "horizontal camera look angle in degrees"},
+      {"\"Pitch\"", "0.0", "vertical camera look angle in degrees"},
+      {"\"FieldOfView\"", "55.0", "vertical camera field of view in degrees"},
+      {"\"Projection\"", "\"Perspective\"", {"camera projection (", inline["\"Perspective\""], " or ", inline["\"Equirectangular\""], ")"}},
+      {"\"BackgroundImageA\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox for Universe A"}},
+      {"\"BackgroundImageB\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox for Universe B"}}
+    }]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Look through the traversable wormhole throat into Universe B from l = 6.0:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "WormholeRender[ImageSize -> {320, 180}, \"CameraPosition\" -> 6.0]"}
+    }],
+  "SeeAlso" -> {"BlackHoleRender", "BinaryBlackHoleRender", "sys:Image"}
+|>];
+
 (* Guide page: Guides/EventHorizonLink.nb *)
 guideURI = pacletName <> "/guide/" <> pacletShort;
 guideNB = Notebook[
@@ -600,6 +637,14 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["BinaryBlackHoleRender"]], "InlineGuideFunction"],
                     " \[LongDash] raytrace orbiting binary black holes with eyebrow shadows and circumbinary disks"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["WormholeRender"]], "InlineGuideFunction"],
+                    " \[LongDash] raytrace a traversable Morris-Thorne wormhole connecting two distinct skies"
                   }],
                   "GuideText",
                   CellID -> nextID[]

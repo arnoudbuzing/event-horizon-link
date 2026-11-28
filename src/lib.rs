@@ -4,17 +4,19 @@ mod binary;
 mod kerr;
 mod library_link;
 pub mod physics;
+mod wormhole;
 
 use binary::{render_binary_black_hole_image, BinaryRenderParams};
 use kerr::{
-    compute_kerr_shadow_curve, render_kerr_black_hole_image, trace_kerr_orbit_3d,
-    KerrRenderParams, RenderMode,
+    compute_kerr_newman_shadow_curve, compute_kerr_shadow_curve, render_kerr_black_hole_image,
+    trace_kerr_orbit_3d, KerrRenderParams, ProjectionMode, RenderMode, StereoMode,
 };
 use library_link::*;
 use physics::{
-    compute_black_hole_properties, render_black_hole_image, trace_massive_orbit,
-    trace_schwarzschild_geodesic, BackgroundTexture, RenderParams,
+    compute_black_hole_properties, compute_kerr_newman_properties, render_black_hole_image,
+    trace_massive_orbit, trace_schwarzschild_geodesic, BackgroundTexture, RenderParams,
 };
+use wormhole::{render_wormhole_image, WormholeRenderParams};
 
 #[no_mangle]
 pub extern "C" fn WolframLibrary_getVersion() -> mint {
@@ -38,7 +40,7 @@ pub unsafe extern "C" fn eh_library_version(
     _args: *const MArgument,
     res: MArgument,
 ) -> errcode_t {
-    res.set_integer(100); // v1.0.0 -> 100
+    res.set_integer(130); // v1.3.0 -> 130
     LIBRARY_NO_ERROR
 }
 
@@ -336,6 +338,10 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole(
         free_fall: false,
         disk_thickness: 0.0,
         render_mode: RenderMode::Realistic,
+        charge_dimless: 0.0,
+        projection: ProjectionMode::Perspective,
+        stereo_mode: StereoMode::Mono,
+        stereo_baseline: 0.45,
     };
 
     let buf = render_kerr_black_hole_image(&params, None);
@@ -431,6 +437,10 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole_bg(
         free_fall: false,
         disk_thickness: 0.0,
         render_mode: RenderMode::Realistic,
+        charge_dimless: 0.0,
+        projection: ProjectionMode::Perspective,
+        stereo_mode: StereoMode::Mono,
+        stereo_baseline: 0.45,
     };
 
     let buf = render_kerr_black_hole_image(&params, bg_tex);
@@ -650,6 +660,10 @@ pub unsafe extern "C" fn eh_render_kerr_black_hole_ex(
         free_fall: false,
         disk_thickness: 0.0,
         render_mode: RenderMode::Realistic,
+        charge_dimless: 0.0,
+        projection: ProjectionMode::Perspective,
+        stereo_mode: StereoMode::Mono,
+        stereo_baseline: 0.45,
     };
 
     let buf = render_kerr_black_hole_image(&params, bg_tex);
@@ -749,6 +763,10 @@ pub unsafe extern "C" fn eh_render_kerr_full(
         free_fall,
         disk_thickness,
         render_mode,
+        charge_dimless: 0.0,
+        projection: ProjectionMode::Perspective,
+        stereo_mode: StereoMode::Mono,
+        stereo_baseline: 0.45,
     };
 
     let buf = render_kerr_black_hole_image(&params, bg_tex);
@@ -918,6 +936,290 @@ pub unsafe extern "C" fn eh_render_binary_black_hole(
     };
 
     let buf = render_binary_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Computes Kerr-Newman (spinning & charged) black hole characteristic radii.
+/// Signature: `{Real, Real, Real} -> {Real, 1}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_kerr_newman_properties(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 3 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let charge_dimless = (*args.add(2)).get_real();
+
+    let props = match compute_kerr_newman_properties(mass, spin_dimless, charge_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    let data = [
+        props.mass,
+        props.spin,
+        props.outer_horizon,
+        props.inner_horizon,
+        props.equatorial_ergosphere,
+        props.prograde_photon_orbit,
+        props.retrograde_photon_orbit,
+        props.prograde_isco,
+        props.retrograde_isco,
+        props.critical_impact_parameter,
+    ];
+    let dims = [data.len() as mint];
+
+    match create_real_tensor(lib_data, &dims, &data) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Computes Bardeen's exact analytical Kerr-Newman shadow boundary `{alpha, beta}`.
+/// Signature: `{Real, Real, Real, Real, Integer} -> {Real, 2}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_kerr_newman_shadow_curve(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 5 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let mass = (*args.add(0)).get_real();
+    let spin_dimless = (*args.add(1)).get_real();
+    let charge_dimless = (*args.add(2)).get_real();
+    let inclination_deg = (*args.add(3)).get_real();
+    let n_samples = (*args.add(4)).get_integer();
+
+    if !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || !charge_dimless.is_finite()
+        || spin_dimless * spin_dimless + charge_dimless * charge_dimless >= 0.9999
+        || n_samples < 16
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let pts = compute_kerr_newman_shadow_curve(
+        mass,
+        spin_dimless,
+        charge_dimless,
+        inclination_deg,
+        n_samples as usize,
+    );
+    let n_pts = (pts.len() / 2) as mint;
+    let dims = [n_pts, 2];
+
+    match create_real_tensor(lib_data, &dims, &pts) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Extended Kerr-Newman raytracer supporting charge, 360° equirectangular panorama, and stereo 3D.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Real, Real, Real, Integer, Real, Real, Real, Integer, Real, Integer, Integer, Integer, Real, {Real, 3}} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_kerr_v2(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 21 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let mass = (*args.add(2)).get_real();
+    let spin_dimless = (*args.add(3)).get_real();
+    let charge_dimless = (*args.add(4)).get_real();
+    let camera_distance = (*args.add(5)).get_real();
+    let inclination_deg = (*args.add(6)).get_real();
+    let disk_inner = (*args.add(7)).get_real();
+    let disk_outer = (*args.add(8)).get_real();
+    let fov_deg = (*args.add(9)).get_real();
+    let show_disk = (*args.add(10)).get_integer() != 0;
+    let disk_phase = (*args.add(11)).get_real();
+    let hotspot_intensity = (*args.add(12)).get_real();
+    let jet_intensity = (*args.add(13)).get_real();
+    let free_fall = (*args.add(14)).get_integer() != 0;
+    let disk_thickness = (*args.add(15)).get_real();
+    let render_mode = RenderMode::from_i64((*args.add(16)).get_integer());
+    let projection = ProjectionMode::from_i64((*args.add(17)).get_integer());
+    let stereo_mode = StereoMode::from_i64((*args.add(18)).get_integer());
+    let stereo_baseline = (*args.add(19)).get_real();
+    let bg_tensor = (*args.add(20)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || !mass.is_finite()
+        || mass <= 0.0
+        || !spin_dimless.is_finite()
+        || !charge_dimless.is_finite()
+        || spin_dimless * spin_dimless + charge_dimless * charge_dimless >= 0.9999
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let props = match compute_kerr_newman_properties(mass, spin_dimless, charge_dimless) {
+        Ok(p) => p,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+
+    if camera_distance <= props.outer_horizon * 1.05
+        || disk_inner <= props.outer_horizon * 1.02
+        || disk_outer <= disk_inner
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (bg_h, bg_w, _bg_c, bg_slice) = match read_real_tensor_3d(lib_data, bg_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let bg_tex = if bg_w > 1 && bg_h > 1 {
+        Some(BackgroundTexture {
+            width: bg_w,
+            height: bg_h,
+            data: bg_slice,
+        })
+    } else {
+        None
+    };
+
+    let params = KerrRenderParams {
+        width: width as usize,
+        height: height as usize,
+        mass,
+        spin_dimless,
+        charge_dimless,
+        camera_distance,
+        inclination_deg,
+        disk_inner,
+        disk_outer,
+        fov_deg,
+        show_disk,
+        disk_phase,
+        hotspot_intensity,
+        jet_intensity,
+        free_fall,
+        disk_thickness,
+        render_mode,
+        projection,
+        stereo_mode,
+        stereo_baseline,
+    };
+
+    let buf = render_kerr_black_hole_image(&params, bg_tex);
+    let dims = [height, width, 3];
+
+    match create_real_tensor(lib_data, &dims, &buf) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Renders an Ellis / Morris-Thorne traversable wormhole connecting two skies.
+/// Signature: `{Integer, Integer, Real, Real, Real, Real, Real, Integer, {Real, 3}, {Real, 3}} -> {Real, 3}`
+#[no_mangle]
+pub unsafe extern "C" fn eh_render_wormhole(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 10 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let width = (*args.add(0)).get_integer();
+    let height = (*args.add(1)).get_integer();
+    let throat_radius = (*args.add(2)).get_real();
+    let camera_l = (*args.add(3)).get_real();
+    let yaw_deg = (*args.add(4)).get_real();
+    let pitch_deg = (*args.add(5)).get_real();
+    let fov_deg = (*args.add(6)).get_real();
+    let equirectangular = (*args.add(7)).get_integer() != 0;
+    let bg_a_tensor = (*args.add(8)).get_mtensor();
+    let bg_b_tensor = (*args.add(9)).get_mtensor();
+
+    if width <= 0
+        || height <= 0
+        || !throat_radius.is_finite()
+        || throat_radius <= 0.0
+        || !camera_l.is_finite()
+        || fov_deg <= 0.0
+        || fov_deg >= 175.0
+    {
+        return LIBRARY_NUMERICAL_ERROR;
+    }
+
+    let (ha, wa, _, slice_a) = match read_real_tensor_3d(lib_data, bg_a_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+    let (hb, wb, _, slice_b) = match read_real_tensor_3d(lib_data, bg_b_tensor) {
+        Ok(v) => v,
+        Err(err) => return err,
+    };
+
+    let bg_a = if wa > 1 && ha > 1 {
+        Some(BackgroundTexture {
+            width: wa,
+            height: ha,
+            data: slice_a,
+        })
+    } else {
+        None
+    };
+    let bg_b = if wb > 1 && hb > 1 {
+        Some(BackgroundTexture {
+            width: wb,
+            height: hb,
+            data: slice_b,
+        })
+    } else {
+        None
+    };
+
+    let params = WormholeRenderParams {
+        width: width as usize,
+        height: height as usize,
+        throat_radius,
+        camera_l,
+        yaw_deg,
+        pitch_deg,
+        fov_deg,
+        equirectangular,
+    };
+
+    let buf = render_wormhole_image(&params, bg_a, bg_b);
     let dims = [height, width, 3];
 
     match create_real_tensor(lib_data, &dims, &buf) {

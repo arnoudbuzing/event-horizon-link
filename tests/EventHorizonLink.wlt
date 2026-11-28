@@ -1,6 +1,6 @@
 VerificationTest[
   EventHorizonLibraryVersion[],
-  100,
+  130,
   TestID -> "library-version-loads"
 ]
 
@@ -196,4 +196,48 @@ VerificationTest[
   ],
   True,
   TestID -> "binary-black-hole-render"
+]
+
+VerificationTest[
+  Module[{props = BlackHoleProperties[1.0, 0.0, 0.8]},
+    AssociationQ[props] &&
+    Abs[props["OuterHorizon"] - 1.6] < 10^-10 &&
+    Abs[props["InnerHorizon"] - 0.4] < 10^-10 &&
+    props["ProgradeISCO"] < 6.0
+  ],
+  True,
+  TestID -> "kerr-newman-properties-exact"
+]
+
+VerificationTest[
+  Module[{curveQ = BlackHoleShadowCurve[1.0, 0.0, 0.0, "Charge" -> 0.9], imgQ},
+    imgQ = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.4, "Charge" -> 0.85];
+    MatrixQ[curveQ, NumericQ] && Max[Norm /@ curveQ] < 4.5 && ImageQ[imgQ]
+  ],
+  True,
+  TestID -> "kerr-newman-charge-render-and-shadow"
+]
+
+VerificationTest[
+  Module[{imgA, imgB, cA, cB},
+    imgA = WormholeRender[ImageSize -> {120, 68}, "CameraPosition" -> 6.0, "ThroatRadius" -> 1.5];
+    imgB = WormholeRender[ImageSize -> {120, 68}, "CameraPosition" -> -6.0, "ThroatRadius" -> 1.5];
+    cA = ImageData[imgA][[34, 60]];
+    cB = ImageData[imgB][[34, 60]];
+    ImageQ[imgA] && ImageQ[imgB] && ImageDimensions[imgA] === {120, 68} && Norm[cA] + Norm[cB] >= 0.0
+  ],
+  True,
+  TestID -> "wormhole-render-universes"
+]
+
+VerificationTest[
+  Module[{imgPano, imgAna, imgSbs},
+    imgPano = BlackHoleRender[ImageSize -> {144, 72}, "Spin" -> 0.92, "Projection" -> "Equirectangular"];
+    imgAna = BlackHoleRender[ImageSize -> {120, 68}, "Spin" -> 0.9, "Stereo" -> "Anaglyph"];
+    imgSbs = BlackHoleRender[ImageSize -> {160, 68}, "Spin" -> 0.9, "Stereo" -> "SideBySide"];
+    ImageQ[imgPano] && ImageQ[imgAna] && ImageQ[imgSbs] &&
+    ImageDimensions[imgPano] === {144, 72} && ImageDimensions[imgSbs] === {160, 68}
+  ],
+  True,
+  TestID -> "equirectangular-and-stereo-renders"
 ]

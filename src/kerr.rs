@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use crate::physics::{compute_black_hole_properties, BackgroundTexture, Vec3};
+use crate::physics::{compute_kerr_newman_properties, BackgroundTexture, Vec3};
 
 /// Render mode for diagnostic visualizations.
 /// 0 = Realistic, 1 = Redshift (g-factor), 2 = WindingNumber, 3 = TimeDelay
@@ -26,7 +26,43 @@ impl RenderMode {
     }
 }
 
-/// Parameters for the Kerr (rotating) black hole raytracer.
+/// Camera projection mode.
+/// 0 = Perspective, 1 = Equirectangular (360° x 180° panorama)
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum ProjectionMode {
+    Perspective = 0,
+    Equirectangular = 1,
+}
+
+impl ProjectionMode {
+    pub fn from_i64(v: i64) -> Self {
+        match v {
+            1 => Self::Equirectangular,
+            _ => Self::Perspective,
+        }
+    }
+}
+
+/// Stereoscopic 3D output mode.
+/// 0 = Mono, 1 = Anaglyph (red/cyan), 2 = SideBySide (left/right halves)
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum StereoMode {
+    Mono = 0,
+    Anaglyph = 1,
+    SideBySide = 2,
+}
+
+impl StereoMode {
+    pub fn from_i64(v: i64) -> Self {
+        match v {
+            1 => Self::Anaglyph,
+            2 => Self::SideBySide,
+            _ => Self::Mono,
+        }
+    }
+}
+
+/// Parameters for the Kerr / Kerr-Newman (rotating, optionally charged) black hole raytracer.
 #[derive(Copy, Clone, Debug)]
 pub struct KerrRenderParams {
     pub width: usize,
@@ -34,6 +70,8 @@ pub struct KerrRenderParams {
     pub mass: f64,
     /// Dimensionless spin `a* = J / M^2` in `(-1, 1)`.
     pub spin_dimless: f64,
+    /// Dimensionless electric charge `q* = Q / M` with `a*^2 + q*^2 < 1`.
+    pub charge_dimless: f64,
     pub camera_distance: f64,
     pub inclination_deg: f64,
     pub disk_inner: f64,
@@ -46,6 +84,9 @@ pub struct KerrRenderParams {
     pub free_fall: bool,
     pub disk_thickness: f64,
     pub render_mode: RenderMode,
+    pub projection: ProjectionMode,
+    pub stereo_mode: StereoMode,
+    pub stereo_baseline: f64,
 }
 
 /// Phase-space state in Boyer-Lindquist coordinates using `mu = cos(theta)` and
@@ -64,10 +105,10 @@ struct KerrState {
 /// `2 * Sigma * H = Delta * pr^2 - P(r)^2/Delta + (L - a)^2 + Q`
 /// combined with the exact Carter `mu` invariant (identically 0 along exact null geodesics).
 #[cfg(test)]
-fn kerr_hamiltonian(s: KerrState, mass: f64, a: f64, l: f64, q: f64) -> f64 {
+fn kerr_hamiltonian(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64) -> f64 {
     let r2 = s.r * s.r;
     let a2 = a * a;
-    let delta = r2 - 2.0 * mass * s.r + a2;
+    let delta = r2 - 2.0 * mass * s.r + a2 + q_c2;
     let p_r_term = r2 + a2 - a * l;
     let radial_err = 0.5 * (delta * s.pr * s.pr - (p_r_term * p_r_term) / delta + (l - a) * (l - a) + q);
     let mu2 = s.mu * s.mu;
@@ -75,15 +116,14 @@ fn kerr_hamiltonian(s: KerrState, mass: f64, a: f64, l: f64, q: f64) -> f64 {
     radial_err.abs() + angular_err.abs()
 }
 
-/// Exact Mino-time Hamiltonian derivatives `(dr, dmu, dphi, dpr, dvmu) / dlambda'`.
-/// Uses the polynomial Carter equation `d^2(mu)/dlambda'^2 = -(Q + L^2 - a^2)*mu - 2*a^2*mu^3`,
-/// which has zero coordinate singularities at the poles `mu = +/- 1`.
+/// Exact Mino-time Hamiltonian derivatives `(dr, dmu, dphi, dpr, dvmu) / dlambda'`
+/// for the Kerr-Newman metric (`Delta = r^2 - 2 M r + a^2 + Q^2`).
 #[inline]
-fn kerr_derivs(s: KerrState, mass: f64, a: f64, l: f64, q: f64) -> KerrState {
+fn kerr_derivs(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64) -> KerrState {
     let r = s.r;
     let r2 = r * r;
     let a2 = a * a;
-    let delta = (r2 - 2.0 * mass * r + a2).max(1e-9);
+    let delta = (r2 - 2.0 * mass * r + a2 + q_c2).max(1e-9);
     let p_term = r2 + a2 - a * l;
 
     let sin2 = (1.0 - s.mu * s.mu).max(1e-6);
@@ -117,11 +157,11 @@ fn add_scaled(s: KerrState, k: KerrState, h: f64) -> KerrState {
 }
 
 #[inline]
-fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, l: f64, q: f64, h: f64) -> KerrState {
-    let k1 = kerr_derivs(s, mass, a, l, q);
-    let k2 = kerr_derivs(add_scaled(s, k1, 0.5 * h), mass, a, l, q);
-    let k3 = kerr_derivs(add_scaled(s, k2, 0.5 * h), mass, a, l, q);
-    let k4 = kerr_derivs(add_scaled(s, k3, h), mass, a, l, q);
+fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, q_c2: f64, l: f64, q: f64, h: f64) -> KerrState {
+    let k1 = kerr_derivs(s, mass, a, q_c2, l, q);
+    let k2 = kerr_derivs(add_scaled(s, k1, 0.5 * h), mass, a, q_c2, l, q);
+    let k3 = kerr_derivs(add_scaled(s, k2, 0.5 * h), mass, a, q_c2, l, q);
+    let k4 = kerr_derivs(add_scaled(s, k3, h), mass, a, q_c2, l, q);
 
     KerrState {
         r: s.r + (h / 6.0) * (k1.r + 2.0 * k2.r + 2.0 * k3.r + k4.r),
@@ -132,16 +172,19 @@ fn kerr_rk4_step(s: KerrState, mass: f64, a: f64, l: f64, q: f64, h: f64) -> Ker
     }
 }
 
-/// Initializes the exact **forward-in-time** null geodesic `(KerrState, L, Q)` arriving at a
-/// ZAMO (or radially free-falling) camera at `(r0, theta0, 0)` from screen-plane coordinates `(px, py)`.
-/// Integrate backward along this geodesic using a negative Mino-time step `-h`.
-fn init_zamo_ray(
+/// Initializes the exact **forward-in-time** null geodesic `(KerrState, L, Q, local_E)` arriving at a
+/// ZAMO (or radially free-falling) camera at `(r0, theta0, phi0)` with local photon arrival
+/// unit vector `(n_r, n_theta, n_phi)` in the camera frame.
+fn init_zamo_ray_dir(
     r0: f64,
     theta0: f64,
+    phi0: f64,
     mass: f64,
     a: f64,
-    px: f64,
-    py: f64,
+    q_c2: f64,
+    n_r_cam: f64,
+    n_theta: f64,
+    n_phi: f64,
     free_fall: bool,
 ) -> (KerrState, f64, f64, f64) {
     let sin0 = theta0.sin().max(1e-6);
@@ -150,24 +193,17 @@ fn init_zamo_ray(
     let a2 = a * a;
 
     let sigma0 = r2 + a2 * cos0 * cos0;
-    let delta0 = r2 - 2.0 * mass * r0 + a2;
+    let delta0 = (r2 - 2.0 * mass * r0 + a2 + q_c2).max(1e-9);
     let big_a0 = (r2 + a2) * (r2 + a2) - a2 * delta0 * sin0 * sin0;
-    let omega0 = 2.0 * mass * a * r0 / big_a0;
+    let omega0 = ((2.0 * mass * r0 - q_c2) * a) / big_a0;
     let alpha0 = (sigma0 * delta0 / big_a0).sqrt();
 
-    // Camera view ray is (-1, -py, +px); the forward-in-time photon arriving at the camera
-    // travels in the opposite spatial direction (+1, +py, -px) in the local camera frame.
-    let inv_norm = (1.0 + px * px + py * py).sqrt().recip();
-    let mut n_r = inv_norm;
-    let n_theta = py * inv_norm;
-    let n_phi = -px * inv_norm;
+    let mut n_r = n_r_cam;
     let mut local_e = 1.0_f64;
 
-    // Optional radial free-fall Lorentz boost (observer falling inward along -e_r at beta = sqrt(2 M r / (r^2 + a^2)))
     if free_fall {
-        let beta = ((2.0 * mass * r0) / (r2 + a2)).clamp(0.0, 0.96).sqrt();
+        let beta = ((2.0 * mass * r0 - q_c2).max(0.0) / (r2 + a2)).clamp(0.0, 0.96).sqrt();
         let gamma = (1.0 - beta * beta).max(1e-4).sqrt().recip();
-        // Transform from free-falling frame to static ZAMO frame (boost velocity -beta along e_r)
         let e_zamo = gamma * (1.0 - beta * n_r);
         let nr_zamo = gamma * (n_r - beta);
         local_e = e_zamo.max(1e-6);
@@ -187,7 +223,7 @@ fn init_zamo_ray(
     let state = KerrState {
         r: r0,
         mu: cos0,
-        phi: 0.0,
+        phi: phi0,
         pr,
         vmu: -sin0 * ptheta,
     };
@@ -276,21 +312,63 @@ fn colormap_plasma(t_in: f64) -> [f64; 3] {
     [r, g, b]
 }
 
-/// Traces a single Kerr camera ray and returns `(captured, tone_mapped_rgb)`.
+#[inline]
+fn disk_kepler_and_g(r: f64, mass: f64, a: f64, q_c2: f64, l: f64) -> (f64, f64) {
+    let mrq = (mass * r - q_c2).max(1e-9);
+    let upsilon = mrq.sqrt();
+    let r2 = r * r;
+    let a2 = a * a;
+    let denom_omega = r2 + a * upsilon;
+    let omega_k = upsilon / denom_omega;
+    let two_mr_q2 = 2.0 * mass * r - q_c2;
+    let g_tt = -(1.0 - two_mr_q2 / r2);
+    let g_tphi = -a * two_mr_q2 / r2;
+    let g_phiphi = r2 + a2 + (a2 * two_mr_q2) / r2;
+    let norm_u = -g_tt - 2.0 * g_tphi * omega_k - g_phiphi * omega_k * omega_k;
+    let g_factor = if norm_u > 1e-6 {
+        let u_t = denom_omega_to_ut(norm_u);
+        (1.0 / (u_t * (1.0 - omega_k * l)).max(0.05)).clamp(0.20, 2.8)
+    } else {
+        0.5
+    };
+    (omega_k, g_factor)
+}
+
+#[inline]
+fn denom_omega_to_ut(norm_u: f64) -> f64 {
+    norm_u.sqrt().recip()
+}
+
+/// Traces a single Kerr/Kerr-Newman camera ray and returns `(captured, tone_mapped_rgb)`.
 fn trace_kerr_pixel_ray(
     r0: f64,
     theta0: f64,
-    px: f64,
-    py: f64,
+    phi0: f64,
+    n_r: f64,
+    n_theta: f64,
+    n_phi: f64,
     p: &KerrRenderParams,
     r_horizon: f64,
     bg_tex: Option<BackgroundTexture<'_>>,
 ) -> (bool, [f64; 3]) {
     let mass = p.mass;
     let a = p.spin_dimless * mass;
+    let q_c = p.charge_dimless * mass;
+    let q_c2 = q_c * q_c;
     let r_escape = p.camera_distance.max(p.disk_outer) * 2.5;
 
-    let (mut state, l, q, local_e) = init_zamo_ray(r0, theta0, mass, a, px, py, p.free_fall);
+    let (mut state, l, q, local_e) = init_zamo_ray_dir(
+        r0,
+        theta0,
+        phi0,
+        mass,
+        a,
+        q_c2,
+        n_r,
+        n_theta,
+        n_phi,
+        p.free_fall,
+    );
 
     let mut accum = [0.0_f64; 3];
     let mut transmittance = 1.0_f64;
@@ -326,7 +404,7 @@ fn trace_kerr_pixel_ray(
             .min(polar_cap)
             .clamp(0.0002 / mass, 0.045 / mass);
 
-        let next = kerr_rk4_step(state, mass, a, l, q, -h);
+        let next = kerr_rk4_step(state, mass, a, q_c2, l, q, -h);
         total_dphi += (next.phi - state.phi).abs();
         total_path += state.r * state.r * h;
 
@@ -344,13 +422,11 @@ fn trace_kerr_pixel_ray(
                         * (-az / (14.0 * mass)).exp();
                     let helix = 0.72
                         + 0.28 * (3.0 * state.phi - 0.65 * z / mass + 0.6 * p.disk_phase).sin();
-                    // Jet plasma flows outward along sign(z)*z_hat at v_jet ~ 0.65 c
                     let v_jet = 0.65;
                     let dz_step = next.r * next.mu - state.r * state.mu;
                     let ds_step = ((next.r - state.r).powi(2) + (state.r * (next.mu - state.mu)).powi(2))
                         .sqrt()
                         .max(1e-6);
-                    // Backward ray moving opposite to jet flow sees approaching (blueshifted) jet
                     let cos_jet = (-dz_step / ds_step) * z.signum();
                     let doppler_jet = (1.0 / (1.0 - v_jet * cos_jet).max(0.25)).clamp(0.35, 2.4);
                     let ds_vol = (state.r * state.r * h / mass).clamp(0.0, 0.4);
@@ -373,17 +449,7 @@ fn trace_kerr_pixel_ray(
                 let half_h = p.disk_thickness * (p.disk_outer - p.disk_inner) * (u * (1.0 - u)).max(0.0).sqrt();
                 if half_h > 1e-4 && y_cyl.abs() < half_h {
                     let v_prof = (1.0 - (y_cyl / half_h).powi(2)).max(0.0);
-                    let sqrt_m = mass.sqrt();
-                    let r_32 = r_cyl * r_cyl.sqrt();
-                    let denom_omega = r_32 + a * sqrt_m;
-                    let omega_k = sqrt_m / denom_omega;
-                    let metric_norm = r_cyl * r_cyl * r_cyl - 3.0 * mass * r_cyl * r_cyl + 2.0 * a * sqrt_m * r_32;
-                    let g_factor = if metric_norm > 1e-6 {
-                        let u_t = denom_omega / metric_norm.sqrt();
-                        (1.0 / (u_t * (1.0 - omega_k * l)).max(0.05)).clamp(0.20, 2.8)
-                    } else {
-                        0.5
-                    };
+                    let (omega_k, g_factor) = disk_kepler_and_g(r_cyl, mass, a, q_c2, l);
                     if first_g_factor == 0.0 {
                         first_g_factor = g_factor;
                     }
@@ -418,39 +484,22 @@ fn trace_kerr_pixel_ray(
                 let outer_fade = ((1.0 - u) * 3.0).clamp(0.0, 1.0);
                 let radial = inner_fade * outer_fade * (p.disk_inner / r_hit).powf(1.65);
 
-                let sqrt_m = mass.sqrt();
-                let r_32 = r_hit * r_hit.sqrt();
-                let denom_omega = r_32 + a * sqrt_m;
-                let omega_k = sqrt_m / denom_omega;
-                let metric_norm = r_hit * r_hit * r_hit - 3.0 * mass * r_hit * r_hit
-                    + 2.0 * a * sqrt_m * r_32;
+                let (omega_k, g_factor) = disk_kepler_and_g(r_hit, mass, a, q_c2, l);
+                if first_g_factor == 0.0 {
+                    first_g_factor = g_factor;
+                }
 
                 let phi_rot = phi_hit - omega_k * p.disk_phase;
                 let rings = 0.78
                     + 0.14 * (r_hit * 2.6 + phi_rot * 2.0).sin()
                     + 0.08 * (r_hit * 5.8 - phi_rot * 3.0).cos();
 
-                let g_factor = if metric_norm > 1e-6 {
-                    let u_t = denom_omega / metric_norm.sqrt();
-                    let denom = u_t * (1.0 - omega_k * l);
-                    if denom > 0.05 {
-                        (1.0 / denom).clamp(0.20, 2.8)
-                    } else {
-                        2.8
-                    }
-                } else {
-                    0.5
-                };
-                if first_g_factor == 0.0 {
-                    first_g_factor = g_factor;
-                }
-
                 let mut brightness = radial * rings * g_factor.powf(2.7) * 1.45;
                 let mut temp_norm = (0.48 + 0.65 * (1.0 - u)) * g_factor.powf(0.75);
 
                 if p.hotspot_intensity > 0.0 {
                     let r_spot = (p.disk_inner * 1.35).min(p.disk_outer * 0.65);
-                    let omega_spot = sqrt_m / (r_spot * r_spot.sqrt() + a * sqrt_m);
+                    let (omega_spot, _) = disk_kepler_and_g(r_spot, mass, a, q_c2, l);
                     let phi_spot = omega_spot * p.disk_phase;
                     let hx = r_hit * phi_hit.cos();
                     let hz = r_hit * phi_hit.sin();
@@ -495,7 +544,6 @@ fn trace_kerr_pixel_ray(
             if captured {
                 return (true, [0.0, 0.0, 0.0]);
             }
-            // Number of half-orbits around the black hole beyond a straight line (~1.0)
             let half_orbits = (total_dphi / PI - 0.85).max(0.0);
             let norm = (half_orbits / 2.2).clamp(0.0, 1.0);
             return (false, colormap_plasma(norm));
@@ -526,9 +574,28 @@ fn trace_kerr_pixel_ray(
     (captured, [tonemap(accum[0]), tonemap(accum[1]), tonemap(accum[2])])
 }
 
-/// Renders a rotating Kerr black hole with a lensed relativistic accretion disk
-/// and optional equirectangular background skybox.
-/// Returns a flat `height * width * 3` RGB f64 buffer in row-major order (top to bottom).
+#[inline]
+fn ray_direction_for_pixel(ndc_x: f64, ndc_y: f64, aspect: f64, tan_half_fov: f64, proj: ProjectionMode) -> (f64, f64, f64) {
+    match proj {
+        ProjectionMode::Equirectangular => {
+            let alpha = ndc_x * PI;
+            let delta = ndc_y * 0.5 * PI;
+            let n_r = delta.cos() * alpha.cos();
+            let n_theta = delta.sin();
+            let n_phi = -delta.cos() * alpha.sin();
+            (n_r, n_theta, n_phi)
+        }
+        ProjectionMode::Perspective => {
+            let px = ndc_x * aspect * tan_half_fov;
+            let py = ndc_y * tan_half_fov;
+            let inv = (1.0 + px * px + py * py).sqrt().recip();
+            (inv, py * inv, -px * inv)
+        }
+    }
+}
+
+/// Renders a rotating Kerr / Kerr-Newman black hole with optional perspective/360° projection
+/// and mono/anaglyph/side-by-side stereo modes.
 pub fn render_kerr_black_hole_image(
     p: &KerrRenderParams,
     bg_tex: Option<BackgroundTexture<'_>>,
@@ -537,16 +604,15 @@ pub fn render_kerr_black_hole_image(
     let h = p.height;
     let mut buf = vec![0.0_f64; w * h * 3];
 
-    let props = compute_black_hole_properties(p.mass, p.spin_dimless)
-        .expect("validated Kerr black hole parameters");
+    let props = compute_kerr_newman_properties(p.mass, p.spin_dimless, p.charge_dimless)
+        .expect("validated Kerr-Newman black hole parameters");
     let r_horizon = props.outer_horizon;
 
-    // Boyer-Lindquist polar angle theta0 = pi/2 - inclination
     let inc = p.inclination_deg.clamp(-85.0, 85.0).to_radians();
     let theta0 = 0.5 * PI - inc;
     let r0 = p.camera_distance;
 
-    let aspect = w as f64 / h as f64;
+    let eye_dphi = (p.stereo_baseline / r0.max(p.mass)).clamp(0.0, 0.25);
     let tan_half_fov = (0.5 * p.fov_deg.to_radians()).tan();
 
     let n_threads = std::thread::available_parallelism()
@@ -563,12 +629,37 @@ pub fn render_kerr_black_hole_image(
                 for local_y in 0..chunk_rows {
                     let y = y_start + local_y;
                     let ndc_y = 1.0 - 2.0 * (y as f64 + 0.5) / h as f64;
-                    let py = ndc_y * tan_half_fov;
                     for x in 0..w {
-                        let ndc_x = 2.0 * (x as f64 + 0.5) / w as f64 - 1.0;
-                        let px = ndc_x * aspect * tan_half_fov;
-                        let (_, rgb) =
-                            trace_kerr_pixel_ray(r0, theta0, px, py, p, r_horizon, bg_tex);
+                        let rgb = match p.stereo_mode {
+                            StereoMode::Mono => {
+                                let ndc_x = 2.0 * (x as f64 + 0.5) / w as f64 - 1.0;
+                                let aspect = w as f64 / h as f64;
+                                let (nr, nt, np) =
+                                    ray_direction_for_pixel(ndc_x, ndc_y, aspect, tan_half_fov, p.projection);
+                                trace_kerr_pixel_ray(r0, theta0, 0.0, nr, nt, np, p, r_horizon, bg_tex).1
+                            }
+                            StereoMode::Anaglyph => {
+                                let ndc_x = 2.0 * (x as f64 + 0.5) / w as f64 - 1.0;
+                                let aspect = w as f64 / h as f64;
+                                let (nr, nt, np) =
+                                    ray_direction_for_pixel(ndc_x, ndc_y, aspect, tan_half_fov, p.projection);
+                                let left = trace_kerr_pixel_ray(r0, theta0, -0.5 * eye_dphi, nr, nt, np, p, r_horizon, bg_tex).1;
+                                let right = trace_kerr_pixel_ray(r0, theta0, 0.5 * eye_dphi, nr, nt, np, p, r_horizon, bg_tex).1;
+                                [left[0], right[1], right[2]]
+                            }
+                            StereoMode::SideBySide => {
+                                let half_w = (w / 2).max(1);
+                                let is_right = x >= half_w;
+                                let lx = if is_right { x - half_w } else { x };
+                                let seg_w = if is_right { (w - half_w).max(1) } else { half_w };
+                                let ndc_x = 2.0 * (lx as f64 + 0.5) / seg_w as f64 - 1.0;
+                                let aspect = seg_w as f64 / h as f64;
+                                let (nr, nt, np) =
+                                    ray_direction_for_pixel(ndc_x, ndc_y, aspect, tan_half_fov, p.projection);
+                                let phi0 = if is_right { 0.5 * eye_dphi } else { -0.5 * eye_dphi };
+                                trace_kerr_pixel_ray(r0, theta0, phi0, nr, nt, np, p, r_horizon, bg_tex).1
+                            }
+                        };
                         let off = (local_y * w + x) * 3;
                         chunk[off] = rgb[0];
                         chunk[off + 1] = rgb[1];
@@ -582,21 +673,23 @@ pub fn render_kerr_black_hole_image(
     buf
 }
 
-/// Computes Bardeen's exact analytical Kerr black hole shadow contour `(alpha, beta)`
-/// in the observer's sky plane for mass `mass`, dimensionless spin `spin_dimless`, and
-/// observer inclination `inclination_deg` above the equatorial plane.
-/// Returns a closed polygon `[alpha0, beta0, alpha1, beta1, ...]`.
-pub fn compute_kerr_shadow_curve(
+/// Computes Bardeen's exact analytical Kerr-Newman black hole shadow contour `(alpha, beta)`.
+pub fn compute_kerr_newman_shadow_curve(
     mass: f64,
     spin_dimless: f64,
+    charge_dimless: f64,
     inclination_deg: f64,
     n_samples: usize,
 ) -> Vec<f64> {
     let n = n_samples.max(32);
     let a = spin_dimless * mass;
+    let q_c = charge_dimless * mass;
+    let q_c2 = q_c * q_c;
+    let props = compute_kerr_newman_properties(mass, spin_dimless, charge_dimless)
+        .expect("valid Kerr-Newman params");
+
     if a.abs() < 1e-6 * mass {
-        // Exact Schwarzschild shadow circle of radius 3*sqrt(3)*M
-        let r_crit = 3.0 * 3.0_f64.sqrt() * mass;
+        let r_crit = props.critical_impact_parameter;
         let mut pts = Vec::with_capacity((n + 1) * 2);
         for i in 0..=n {
             let ang = 2.0 * PI * (i as f64) / (n as f64);
@@ -606,7 +699,6 @@ pub fn compute_kerr_shadow_curve(
         return pts;
     }
 
-    let props = compute_black_hole_properties(mass, spin_dimless).expect("valid Kerr params");
     let theta0 = (0.5 * PI - inclination_deg.clamp(-88.0, 88.0).to_radians()).clamp(0.03, PI - 0.03);
     let sin0 = theta0.sin();
     let cos0 = theta0.cos();
@@ -619,14 +711,16 @@ pub fn compute_kerr_shadow_curve(
     let mut upper = Vec::with_capacity(n);
     for i in 0..=n {
         let t = (i as f64) / (n as f64);
-        // Cosine spacing clusters points smoothly near the horizontal endpoints where beta -> 0
         let r = r_min + 0.5 * (1.0 - (PI * t).cos()) * (r_max - r_min);
         let rm = r - mass;
         if rm.abs() < 1e-9 {
             continue;
         }
-        let xi = -(r * r * (r - 3.0 * mass) + a2 * (r + mass)) / (a * rm);
-        let eta = -(r * r * r * (r * (r - 3.0 * mass).powi(2) - 4.0 * a2 * mass)) / (a2 * rm * rm);
+        let r2 = r * r;
+        let delta = r2 - 2.0 * mass * r + a2 + q_c2;
+        let delta_p = 2.0 * rm;
+        let xi = (r2 + a2) / a - (4.0 * r * delta) / (a * delta_p);
+        let eta = (16.0 * r2 * delta) / (delta_p * delta_p) - (xi - a) * (xi - a);
         let beta_sq = eta + a2 * cos0 * cos0 - xi * xi * cot0 * cot0;
         if beta_sq >= 0.0 {
             let alpha = -xi / sin0;
@@ -651,6 +745,16 @@ pub fn compute_kerr_shadow_curve(
     pts
 }
 
+#[allow(dead_code)]
+pub fn compute_kerr_shadow_curve(
+    mass: f64,
+    spin_dimless: f64,
+    inclination_deg: f64,
+    n_samples: usize,
+) -> Vec<f64> {
+    compute_kerr_newman_shadow_curve(mass, spin_dimless, 0.0, inclination_deg, n_samples)
+}
+
 /// Integrates an exact 3D Kerr timelike (massive-particle) geodesic in Boyer-Lindquist
 /// coordinates using the singularity-free Mino-time Hamiltonian `(r, mu = cos(theta), phi, pr, vmu)`.
 /// Starts at `(r0, theta0, 0)` with local ZAMO spatial velocity `(vr0, vtheta0, vphi0)` (in units of `c`).
@@ -668,7 +772,7 @@ pub fn trace_kerr_orbit_3d(
 ) -> Vec<f64> {
     let a = spin_dimless * mass;
     let a2 = a * a;
-    let props = compute_black_hole_properties(mass, spin_dimless).expect("valid Kerr params");
+    let props = compute_kerr_newman_properties(mass, spin_dimless, 0.0).expect("valid Kerr params");
     let r_horizon = props.outer_horizon;
     let r_escape = (r0 * 5.0).max(120.0 * mass);
 
@@ -768,15 +872,19 @@ mod tests {
     fn kerr_null_hamiltonian_conserved() {
         let mass = 1.0;
         let a = 0.95;
-        let (mut state, l, q, _) = init_zamo_ray(20.0, 1.3, mass, a, 0.25, 0.12, false);
-        let h0 = kerr_hamiltonian(state, mass, a, l, q);
+        let px = 0.25_f64;
+        let py = 0.12_f64;
+        let inv = (1.0 + px * px + py * py).sqrt().recip();
+        let (mut state, l, q, _) =
+            init_zamo_ray_dir(20.0, 1.3, 0.0, mass, a, 0.0, inv, py * inv, -px * inv, false);
+        let h0 = kerr_hamiltonian(state, mass, a, 0.0, l, q);
         assert!(h0.abs() < 1e-11, "initial H should be 0, got {}", h0);
 
         for _ in 0..120 {
             let h = 0.02 / state.r.max(1.0);
-            state = kerr_rk4_step(state, mass, a, l, q, -h);
+            state = kerr_rk4_step(state, mass, a, 0.0, l, q, -h);
         }
-        let h1 = kerr_hamiltonian(state, mass, a, l, q);
+        let h1 = kerr_hamiltonian(state, mass, a, 0.0, l, q);
         assert!(h1.abs() < 1e-6, "H drifted to {}", h1);
     }
 
@@ -787,6 +895,7 @@ mod tests {
             height: 36,
             mass: 1.0,
             spin_dimless: 0.98,
+            charge_dimless: 0.0,
             camera_distance: 20.0,
             inclination_deg: 0.0,
             disk_inner: 2.0,
@@ -799,14 +908,19 @@ mod tests {
             free_fall: false,
             disk_thickness: 0.0,
             render_mode: RenderMode::Realistic,
+            projection: ProjectionMode::Perspective,
+            stereo_mode: StereoMode::Mono,
+            stereo_baseline: 0.4,
         };
-        let r_horizon = compute_black_hole_properties(1.0, 0.98).unwrap().outer_horizon;
+        let r_horizon = compute_kerr_newman_properties(1.0, 0.98, 0.0).unwrap().outer_horizon;
 
         let mut left_edge = 0.0_f64;
         let mut right_edge = 0.0_f64;
         for i in 0..=200 {
             let px = -0.5 + (i as f64) * 0.005;
-            let (cap, _) = trace_kerr_pixel_ray(20.0, 0.5 * PI, px, 0.0, &p, r_horizon, None);
+            let inv = (1.0 + px * px).sqrt().recip();
+            let (cap, _) =
+                trace_kerr_pixel_ray(20.0, 0.5 * PI, 0.0, inv, 0.0, -px * inv, &p, r_horizon, None);
             if cap {
                 if left_edge == 0.0 {
                     left_edge = px;
@@ -822,7 +936,6 @@ mod tests {
     fn kerr_shadow_curve_and_3d_orbit_work() {
         let curve = compute_kerr_shadow_curve(1.0, 0.98, 0.0, 64);
         assert!(curve.len() >= 100);
-        // Analytical D-shaped Kerr shadow center must be shifted positive (rightward)
         let mut min_a = f64::INFINITY;
         let mut max_a = f64::NEG_INFINITY;
         for i in 0..(curve.len() / 2) {
@@ -831,17 +944,22 @@ mod tests {
         }
         assert!(0.5 * (min_a + max_a) > 1.5, "expected positive shadow shift");
 
+        let kn_curve = compute_kerr_newman_shadow_curve(1.0, 0.0, 0.9, 0.0, 64);
+        let r_kn = (kn_curve[0] * kn_curve[0] + kn_curve[1] * kn_curve[1]).sqrt();
+        assert!(r_kn < 4.5, "charged black hole shadow shrinks below Schwarzschild 5.196, got {}", r_kn);
+
         let orb = trace_kerr_orbit_3d(1.0, 0.9, 12.0, 1.1, 0.0, 0.05, 0.28, 300, 0.25);
         assert!(orb.len() >= 600 && orb.iter().all(|&v| v.is_finite()));
     }
 
     #[test]
     fn render_kerr_small_image_valid_rgb() {
-        let p = KerrRenderParams {
+        let mut p = KerrRenderParams {
             width: 32,
             height: 24,
             mass: 1.0,
             spin_dimless: 0.95,
+            charge_dimless: 0.2,
             camera_distance: 18.0,
             inclination_deg: 14.0,
             disk_inner: 2.0,
@@ -854,9 +972,18 @@ mod tests {
             free_fall: true,
             disk_thickness: 0.2,
             render_mode: RenderMode::Realistic,
+            projection: ProjectionMode::Equirectangular,
+            stereo_mode: StereoMode::Mono,
+            stereo_baseline: 0.45,
         };
         let buf = render_kerr_black_hole_image(&p, None);
         assert_eq!(buf.len(), 32 * 24 * 3);
         assert!(buf.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
+
+        p.projection = ProjectionMode::Perspective;
+        p.stereo_mode = StereoMode::Anaglyph;
+        let buf_stereo = render_kerr_black_hole_image(&p, None);
+        assert_eq!(buf_stereo.len(), 32 * 24 * 3);
+        assert!(buf_stereo.iter().all(|&v| v.is_finite() && (0.0..=1.0).contains(&v)));
     }
 }

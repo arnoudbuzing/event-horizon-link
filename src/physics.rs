@@ -129,6 +129,150 @@ pub fn compute_black_hole_properties(mass: f64, spin_dimless: f64) -> Result<Bla
     })
 }
 
+/// Evaluates equatorial circular geodesic `(metric_norm, energy)` for a Kerr-Newman black hole
+/// at Boyer-Lindquist radius `r`, with `sign = +1.0` (prograde) or `-1.0` (retrograde).
+fn kerr_newman_circular_norm_energy(r: f64, mass: f64, abs_a: f64, q: f64, sign: f64) -> Option<(f64, f64)> {
+    let mrq = mass * r - q * q;
+    if mrq <= 0.0 || r <= 0.0 {
+        return None;
+    }
+    let upsilon = mrq.sqrt();
+    let r2 = r * r;
+    let a2 = abs_a * abs_a;
+    let two_mr_q2 = 2.0 * mass * r - q * q;
+    let denom_om = r2 + sign * abs_a * upsilon;
+    if denom_om.abs() < 1e-12 {
+        return None;
+    }
+    let omega = (sign * upsilon) / denom_om;
+    let g_tt = -(1.0 - two_mr_q2 / r2);
+    let g_tphi = -abs_a * two_mr_q2 / r2;
+    let g_phiphi = r2 + a2 + (a2 * two_mr_q2) / r2;
+    let norm = -g_tt - 2.0 * g_tphi * omega - g_phiphi * omega * omega;
+    let energy = if norm > 1e-14 {
+        (-g_tt - g_tphi * omega) / norm.sqrt()
+    } else {
+        f64::INFINITY
+    };
+    Some((norm, energy))
+}
+
+fn find_kn_photon_orbit(mass: f64, abs_a: f64, q: f64, r_plus: f64, sign: f64) -> f64 {
+    let mut lo = (r_plus + 1e-6 * mass).max((q * q / mass) * 1.0001);
+    let mut hi = 6.0 * mass;
+    if kerr_newman_circular_norm_energy(lo, mass, abs_a, q, sign)
+        .map(|(n, _)| n >= 0.0)
+        .unwrap_or(false)
+    {
+        return r_plus;
+    }
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        let norm = kerr_newman_circular_norm_energy(mid, mass, abs_a, q, sign)
+            .map(|(n, _)| n)
+            .unwrap_or(-1.0);
+        if norm < 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+fn find_kn_isco(mass: f64, abs_a: f64, q: f64, r_ph: f64, sign: f64) -> f64 {
+    let mut a = r_ph + 1e-4 * mass;
+    let mut b = 22.0 * mass;
+    let phi = 0.5 * (5.0_f64.sqrt() - 1.0);
+    let eval = |r: f64| -> f64 {
+        kerr_newman_circular_norm_energy(r, mass, abs_a, q, sign)
+            .map(|(_, e)| e)
+            .unwrap_or(1e9)
+    };
+    let mut c = b - phi * (b - a);
+    let mut d = a + phi * (b - a);
+    let mut fc = eval(c);
+    let mut fd = eval(d);
+    for _ in 0..90 {
+        if fc < fd {
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - phi * (b - a);
+            fc = eval(c);
+        } else {
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + phi * (b - a);
+            fd = eval(d);
+        }
+    }
+    0.5 * (a + b)
+}
+
+/// Computes exact Kerr-Newman characteristic radii in geometric units (G = c = 1)
+/// for dimensionless spin `spin_dimless` and dimensionless electric charge `charge_dimless`
+/// satisfying `spin_dimless^2 + charge_dimless^2 <= 1`.
+pub fn compute_kerr_newman_properties(
+    mass: f64,
+    spin_dimless: f64,
+    charge_dimless: f64,
+) -> Result<BlackHoleProperties, &'static str> {
+    if charge_dimless == 0.0 {
+        return compute_black_hole_properties(mass, spin_dimless);
+    }
+    if !mass.is_finite() || mass <= 0.0 {
+        return Err("mass must be positive");
+    }
+    if !spin_dimless.is_finite()
+        || !charge_dimless.is_finite()
+        || spin_dimless * spin_dimless + charge_dimless * charge_dimless > 1.0 + 1e-12
+    {
+        return Err("spin^2 + charge^2 must not exceed 1");
+    }
+
+    let a_star = spin_dimless.abs();
+    let abs_a = a_star * mass;
+    let q = charge_dimless * mass;
+    let q_star = charge_dimless;
+    let disc = (1.0 - a_star * a_star - q_star * q_star).max(0.0).sqrt();
+    let outer_horizon = mass * (1.0 + disc);
+    let inner_horizon = mass * (1.0 - disc);
+    let equatorial_ergosphere = mass * (1.0 + (1.0 - q_star * q_star).max(0.0).sqrt());
+
+    let prograde_photon_orbit = find_kn_photon_orbit(mass, abs_a, q, outer_horizon, 1.0);
+    let retrograde_photon_orbit = find_kn_photon_orbit(mass, abs_a, q, outer_horizon, -1.0);
+    let prograde_isco = find_kn_isco(mass, abs_a, q, prograde_photon_orbit, 1.0);
+    let retrograde_isco = find_kn_isco(mass, abs_a, q, retrograde_photon_orbit, -1.0);
+
+    // Critical impact parameter from photon orbit (exact b_crit = r_ph^2 / sqrt(Delta(r_ph)) when a = 0)
+    let delta_ph = (prograde_photon_orbit * prograde_photon_orbit - 2.0 * mass * prograde_photon_orbit + abs_a * abs_a + q * q)
+        .max(1e-9);
+    let critical_impact_parameter = if abs_a < 1e-8 * mass {
+        prograde_photon_orbit * prograde_photon_orbit / delta_ph.sqrt()
+    } else {
+        let b_pro = prograde_photon_orbit * prograde_photon_orbit / delta_ph.sqrt();
+        let delta_ret = (retrograde_photon_orbit * retrograde_photon_orbit - 2.0 * mass * retrograde_photon_orbit + abs_a * abs_a + q * q)
+            .max(1e-9);
+        let b_ret = retrograde_photon_orbit * retrograde_photon_orbit / delta_ret.sqrt();
+        0.5 * (b_pro + b_ret)
+    };
+
+    Ok(BlackHoleProperties {
+        mass,
+        spin: spin_dimless * mass,
+        outer_horizon,
+        inner_horizon,
+        equatorial_ergosphere,
+        prograde_photon_orbit,
+        retrograde_photon_orbit,
+        prograde_isco,
+        retrograde_isco,
+        critical_impact_parameter,
+    })
+}
+
 /// Exact Schwarzschild null geodesic acceleration in 3D Cartesian coordinates:
 ///   d^2 r / d lambda^2 = -3 * M * h^2 * r / |r|^5
 /// where h^2 = |r x v|^2 is a constant of motion.
@@ -722,5 +866,19 @@ mod tests {
         assert!(buf[2] > buf[0], "expected blue > red on corner pixel");
         let center = (8 * 24 + 12) * 3;
         assert!(buf[center] < 1e-6 && buf[center + 1] < 1e-6 && buf[center + 2] < 1e-6);
+    }
+
+    #[test]
+    fn kerr_newman_properties_exact() {
+        let rn = compute_kerr_newman_properties(1.0, 0.0, 0.8).unwrap();
+        assert!((rn.outer_horizon - 1.6).abs() < 1e-12);
+        assert!((rn.inner_horizon - 0.4).abs() < 1e-12);
+        let r_ph_exact = 0.5 * (3.0 + (9.0 - 8.0 * 0.64_f64).sqrt());
+        assert!((rn.prograde_photon_orbit - r_ph_exact).abs() < 1e-8);
+        assert!(rn.prograde_isco < 6.0);
+
+        let kn = compute_kerr_newman_properties(1.0, 0.6, 0.6).unwrap();
+        let expected_rp = 1.0 + (1.0 - 0.72_f64).sqrt();
+        assert!((kn.outer_horizon - expected_rp).abs() < 1e-12);
     }
 }

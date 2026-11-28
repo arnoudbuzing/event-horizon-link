@@ -45,8 +45,8 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.28;
-      filter: blur(2px) saturate(1.15);
+      opacity: 0.34;
+      filter: blur(1.5px) saturate(1.15);
       pointer-events: none;
     }
 
@@ -158,6 +158,47 @@
       padding: 2.8rem 1.5rem 4rem;
     }
 
+    .hero-feature {
+      background: var(--surface);
+      border: 1px solid rgba(245, 166, 66, 0.3);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 2.5rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(148, 179, 255, 0.08);
+    }
+
+    .hero-feature .video-wrap {
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    .hero-feature-body {
+      padding: 1.5rem 1.75rem 1.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .hero-feature-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .hero-feature h2 {
+      font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .hero-feature p {
+      font-size: 0.98rem;
+      color: var(--muted);
+      max-width: 920px;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
@@ -257,7 +298,7 @@
 </head>
 <body>
   <header class="hero">
-    <video class="hero-bg-video" src="videos/kerr_spin_up.mp4" autoplay loop muted playsinline></video>
+    <video class="hero-bg-video" src="videos/binary_black_hole_orbit_1080p.mp4" autoplay loop muted playsinline></video>
     <div class="hero-overlay"></div>
     <div class="hero-content">
       <div class="badge">Wolfram Language Paclet</div>
@@ -285,6 +326,41 @@
   </header>
 
   <main class="container">
+    <section class="hero-feature">
+      <div class="video-wrap">
+        <video src="videos/binary_black_hole_orbit_1080p.mp4" autoplay loop muted playsinline controls></video>
+      </div>
+      <div class="hero-feature-body">
+        <div class="hero-feature-header">
+          <span class="card-tag">Featured 1080p Hero &middot; 30s Seamless Loop</span>
+          <a class="pill-link" href="videos/binary_black_hole_orbit_1080p.mp4" download>Download 1080p MP4</a>
+        </div>
+        <h2>Orbiting Binary Black Holes &amp; Eyebrow Shadows</h2>
+        <p>
+          Full-HD (1920&times;1080, 24 fps) raytraced simulation of an equal-mass Majumdar&ndash;Papapetrou binary black hole system
+          completing 4 full orbits inside a glowing circumbinary accretion disk, while camera inclination sweeps smoothly
+          between 5&deg; and 27&deg; and distance glides from 22M to 17M &mdash; revealing dynamic gravitational lensing,
+          distorted twin horizons, and secondary eyebrow shadows.
+        </p>
+        <details>
+          <summary>Wolfram Language code</summary>
+          <pre>Table[
+  With[{u = 2.0 Pi (k - 1)/720},
+    BinaryBlackHoleRender[
+      ImageSize -&gt; {1920, 1080},
+      "Mass1" -&gt; 1.0, "Mass2" -&gt; 1.0, "Separation" -&gt; 4.6,
+      "OrbitalPhase" -&gt; 4.0 u,
+      "Inclination" -&gt; 16.0 - 11.0 Cos[u],
+      "CameraDistance" -&gt; 19.5 + 2.5 Cos[u],
+      "AccretionDisk" -&gt; True
+    ]
+  ],
+  {k, 1, 720}
+]</pre>
+        </details>
+      </div>
+    </section>
+
     <div class="grid">
       <article class="card">
         <div class="video-wrap">
@@ -793,6 +869,96 @@ Colorize[
             <pre>BlackHoleRender["Spin" -&gt; 0.95, "DiskThickness" -&gt; 0.28]
 BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "Redshift"]
 BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "WindingNumber"]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/wormhole_flythrough.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Morris&ndash;Thorne Wormhole</span>
+          <h2>24. Traversable Wormhole Flythrough</h2>
+          <p>
+            Flying directly through an Ellis / Morris&ndash;Thorne wormhole throat from l = +8.5 to l = &minus;8.5 connects two distinct skies: a cool starfield in Universe A opening through a luminous Einstein ring into an amber nebula in Universe B.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>WormholeRender[
+  ImageSize -&gt; {576, 324},
+  "ThroatRadius" -&gt; 1.6,
+  "CameraPosition" -&gt; l,
+  "FieldOfView" -&gt; 62.0
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/kerr_newman_charge_sweep.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Kerr&ndash;Newman Metric</span>
+          <h2>25. Charged Black Hole Horizon &amp; Shadow Contraction</h2>
+          <p>
+            Increasing dimensionless electric charge q* = Q/M from 0.0 to 0.96 compresses the outer event horizon r+ and shrinks the critical shadow radius while tightening the innermost stable circular orbit.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.25,
+  "Charge" -&gt; q,
+  "Jets" -&gt; 0.6
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/black_hole_360_panorama.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">360&deg; Equirectangular VR</span>
+          <h2>26. Full 360&deg;&times;180&deg; Kerr Black Hole Panorama</h2>
+          <p>
+            Equirectangular projection ("Projection" -&gt; "Equirectangular") captures the entire 360-degree celestial sphere around a spinning a* = 0.92 Kerr black hole with polar jets and relativistic disk warping.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.92,
+  "CameraDistance" -&gt; 11.5,
+  "Projection" -&gt; "Equirectangular",
+  "Jets" -&gt; 1.3
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/black_hole_stereo_anaglyph.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Stereoscopic 3D</span>
+          <h2>27. Red&ndash;Cyan Anaglyph 3D Kerr Black Hole</h2>
+          <p>
+            Dual converged ZAMO camera eyes ("Stereo" -&gt; "Anaglyph") produce true relativistic binocular depth across the volumetric thick accretion torus and curved photon ring.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleRender[
+  ImageSize -&gt; {576, 324},
+  "Spin" -&gt; 0.94,
+  "Stereo" -&gt; "Anaglyph",
+  "StereoBaseline" -&gt; 0.65,
+  "DiskThickness" -&gt; 0.16
+]</pre>
           </details>
         </div>
       </article>

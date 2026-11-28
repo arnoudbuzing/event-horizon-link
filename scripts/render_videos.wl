@@ -726,4 +726,87 @@ renderSequence["thick_torus_and_diagnostics", Function[{k, n},
   ]
 ]];
 
+(* 24. Traversable Ellis Wormhole Flythrough (Universe A l = +9 -> Throat l = 0 -> Universe B l = -9) *)
+renderSequence["wormhole_flythrough", Function[{k, n},
+  Module[{u = (k - 1) / Max[1, n - 1], camL, yaw},
+    (* Seamless ping-pong or full transit: fly +8.5 -> 0 -> -8.5 during first 65%, pause/sweep in Universe B, or smooth cosine loop +8.5 <-> -8.5 *)
+    camL = 8.5 * Cos[2.0 * Pi * (k - 1) / n];
+    yaw = 14.0 * Sin[2.0 * Pi * (k - 1) / n];
+    WormholeRender[
+      ImageSize -> {imgW, imgH},
+      "ThroatRadius" -> 1.6,
+      "CameraPosition" -> camL,
+      "Yaw" -> yaw,
+      "Pitch" -> 4.0 * Sin[2.0 * Pi * (k - 1) / n],
+      "FieldOfView" -> 62.0
+    ]
+  ]
+]];
+
+(* 25. Kerr-Newman Electric Charge Sweep (Q = 0 -> 0.96 -> 0, Horizon & Shadow Contraction) *)
+renderSequence["kerr_newman_charge_sweep", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, q, img, curve, props},
+    q = 0.96 * (0.5 * (1.0 - Cos[phase]));
+    props = BlackHoleProperties[1.0, 0.25, q];
+    img = BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.25,
+      "Charge" -> q,
+      "Inclination" -> 12.0,
+      "CameraDistance" -> 16.5,
+      "Jets" -> 0.6
+    ];
+    Rasterize[
+      Show[
+        img,
+        Epilog -> {
+          Inset[
+            Style[
+              "Kerr-Newman  q* = " <> ToString[NumberForm[q, {3, 2}]] <>
+              "   r+ = " <> ToString[NumberForm[props["OuterHorizon"], {3, 2}]] <>
+              "M   b_c = " <> ToString[NumberForm[props["CriticalImpactParameter"], {3, 2}]] <> "M",
+              White, 11, Bold, FontFamily -> "Helvetica"
+            ],
+            {imgW / 2, imgH - 16}
+          ]
+        }
+      ],
+      RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
+(* 26. 360-Degree Equirectangular VR Panorama Orbiting a Spinning Kerr Black Hole *)
+renderSequence["black_hole_360_panorama", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, inc},
+    inc = 16.0 * Sin[phase];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.92,
+      "Inclination" -> inc,
+      "CameraDistance" -> 11.5,
+      "Projection" -> "Equirectangular",
+      "Jets" -> 1.3,
+      "DiskPhase" -> 16.0 * (k - 1) / n
+    ]
+  ]
+]];
+
+(* 27. Stereoscopic 3D Red-Cyan Anaglyph Kerr Black Hole *)
+renderSequence["black_hole_stereo_anaglyph", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, inc},
+    inc = 18.0 + 10.0 * Sin[phase];
+    BlackHoleRender[
+      ImageSize -> {imgW, imgH},
+      "Spin" -> 0.94,
+      "Inclination" -> inc,
+      "CameraDistance" -> 15.0,
+      "Stereo" -> "Anaglyph",
+      "StereoBaseline" -> 0.65,
+      "DiskThickness" -> 0.16,
+      "DiskPhase" -> 14.0 * (k - 1) / n
+    ]
+  ]
+]];
+
 Print["All requested frame sequences rendered successfully."];
