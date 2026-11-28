@@ -409,7 +409,15 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Visualizes how parallel incoming light rays experience progressively stronger gravitational deflection as their impact parameter approaches the critical capture radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]], "."}],
     makeNoteCell[{"Captured rays below the critical impact parameter are drawn in orange; deflected escaping rays are drawn in cyan, including strongly bent rays that swing around the photon sphere."}],
     makeNoteCell[{"The diagram overlays the black event horizon disk (", inline[RowBox[{"2", " ", ti["m"]}]], "), the dashed photon sphere circle (", inline[RowBox[{"3", " ", ti["m"]}]], "), and the dotted innermost stable circular orbit circle (", inline[RowBox[{"6", " ", ti["m"]}]], ")."}],
-    makeNoteCell[{"Accepts all options of ", inline[pacLink["TraceNullGeodesic"]], " together with ", inline[sysLink["ImageSize"]], ", ", inline[sysLink["PlotRange"]], ", and ", inline[sysLink["Background"]], "."}]
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"StartX\"", "30.0", {"initial horizontal distance ", inline[RowBox[{"-", ti["x"]}]], " where incoming rays begin"}},
+      {"\"MaxSteps\"", "2500", "maximum number of adaptive integration steps"},
+      {"\"StepSize\"", "0.2", "base step size scaled adaptively by radial distance"},
+      {sysLink["ImageSize"], "560", "width of the output plot in points"},
+      {sysLink["PlotRange"], sysLink["Automatic"], "coordinate range included in the graphic"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the plot canvas"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize a bundle of Schwarzschild null geodesics bending around the event horizon and photon sphere:"}},
@@ -553,7 +561,14 @@ buildSymbolNotebook[<|
   },
   "Notes" -> {
     makeNoteCell[{"Overlays the trajectory from ", inline[pacLink["TraceMassiveOrbit"]], " with the event horizon disk (", inline[RowBox[{"2", " ", ti["m"]}]], "), the dashed photon sphere (", inline[RowBox[{"3", " ", ti["m"]}]], "), and the dotted innermost stable circular orbit (", inline[RowBox[{"6", " ", ti["m"]}]], ")."}],
-    makeNoteCell[{"Accepts all options of ", inline[pacLink["TraceMassiveOrbit"]], " together with ", inline[sysLink["ImageSize"]], ", ", inline[sysLink["PlotRange"]], ", and ", inline[sysLink["Background"]], "."}]
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"MaxSteps\"", "4000", "maximum number of adaptive integration steps"},
+      {"\"StepSize\"", "0.2", "base proper-time step size scaled adaptively by radial distance"},
+      {sysLink["ImageSize"], "560", "width of the output plot in points"},
+      {sysLink["PlotRange"], sysLink["Automatic"], "coordinate range included in the graphic"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the plot canvas"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot a relativistic zoom-whirl orbit around a unit-mass Schwarzschild black hole:"}},
@@ -590,7 +605,12 @@ buildSymbolNotebook[<|
   },
   "Notes" -> {
     makeNoteCell[{"Evaluates the exact parametric critical curve of unstable spherical photon orbits in Kerr spacetime."}],
-    makeNoteCell[{"For ", inline[RowBox[{ti["a"], " ", "=", " ", "0"}]], ", the contour is a circle of radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]], "; as ", inline[RowBox[{ti["a"], " ", "->", " ", "1"}]], ", the shadow shifts sideways and flattens on the prograde side into a D shape."}]
+    makeNoteCell[{"For ", inline[RowBox[{ti["a"], " ", "=", " ", "0"}]], ", the contour is a circle of radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]], "; as ", inline[RowBox[{ti["a"], " ", "->", " ", "1"}]], ", the shadow shifts sideways and flattens on the prograde side into a D shape."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Samples\"", "200", "number of boundary sample points evaluated around the shadow contour"},
+      {"\"Charge\"", "0.0", "dimensionless Kerr-Newman electric charge parameter q* = Q/M"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot the analytical Kerr shadow boundary for ", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], ":"}},
@@ -622,7 +642,12 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Integrates the singularity-free Mino-time Hamiltonian equations for a massive test particle in rotating Kerr spacetime, reproducing Lense-Thirring nodal precession of inclined orbits."}]
+    makeNoteCell[{"Integrates the singularity-free Mino-time Hamiltonian equations for a massive test particle in rotating Kerr spacetime, reproducing Lense-Thirring nodal precession of inclined orbits."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"MaxSteps\"", "4000", "maximum number of Mino-time integration steps"},
+      {"\"StepSize\"", "0.25", "Mino-time integration step size"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Integrate a 3D inclined orbit around a spinning Kerr black hole:"}},
@@ -654,7 +679,15 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Combines the 3D geodesic trajectory from ", inline[pacLink["TraceKerrOrbit"]], " with the outer Kerr event horizon sphere and the oblate ergosphere boundary ", inline[RowBox[{SubscriptBox[ti["r"], "e"], "(", ti["\[Theta]"], ")"}]], "."}]
+    makeNoteCell[{"Combines the 3D geodesic trajectory from ", inline[pacLink["TraceKerrOrbit"]], " with the outer Kerr event horizon sphere and the oblate ergosphere boundary ", inline[RowBox[{SubscriptBox[ti["r"], "e"], "(", ti["\[Theta]"], ")"}]], "."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"MaxSteps\"", "4000", "maximum number of Mino-time integration steps"},
+      {"\"StepSize\"", "0.25", "Mino-time integration step size"},
+      {sysLink["ImageSize"], "560", "width of the output 3D plot in points"},
+      {sysLink["ViewPoint"], RowBox[{"{", RowBox[{"2.1", ",", " ", "-1.8", ",", " ", "1.1"}], "}"}], "3D camera viewing position"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the 3D scene"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize Lense-Thirring precession around a rapidly rotating Kerr black hole:"}},
@@ -696,6 +729,7 @@ buildSymbolNotebook[<|
       {"\"OrbitalPhase\"", "0.0", "orbital azimuth angle in radians"},
       {"\"CameraDistance\"", "18.0", "observer distance from the center of mass"},
       {"\"Inclination\"", "12.0", "observer elevation angle above the orbital plane in degrees"},
+      {"\"FieldOfView\"", "45.0", "vertical camera field of view in degrees"},
       {"\"AccretionDisk\"", sysLink["True"], "whether to render the circumbinary accretion disk"},
       {"\"BackgroundImage\"", sysLink["None"], {"optional equirectangular ", inline[sysLink["Image"]], " skybox"}}
     }]
@@ -783,9 +817,17 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Parallel-transports synchrotron polarization vectors from an equatorial magnetized accretion disk to a distant observer using the exact Walker-Penrose constant along Kerr null geodesics."}],
     makeNoteCell[{"The following options can be given:"}],
     makeOptionTable[{
+      {sysLink["ImageSize"], RowBox[{"{", RowBox[{"560", ",", " ", "560"}], "}"}], "output graphic dimensions in points"},
+      {"\"Mass\"", "1.0", "black hole mass in geometric units"},
       {"\"Spin\"", "0.90", "dimensionless Kerr spin parameter"},
+      {"\"CameraDistance\"", "26.0", "observer Boyer-Lindquist radial coordinate"},
       {"\"Inclination\"", "70.0", "observer elevation angle above the equatorial plane in degrees"},
+      {"\"DiskInnerRadius\"", sysLink["Automatic"], "inner accretion disk radius (defaults to the spin-dependent innermost stable circular orbit)"},
+      {"\"DiskOuterRadius\"", "14.0", "outer accretion disk radius"},
+      {"\"FieldOfView\"", "58.0", "vertical camera field of view in degrees"},
       {"\"MagneticField\"", "\"Helical\"", {"fluid-frame magnetic field geometry (", inline["\"Toroidal\""], ", ", inline["\"Radial\""], ", ", inline["\"Vertical\""], ", or ", inline["\"Helical\""], ")"}},
+      {"\"Resolution\"", RowBox[{"{", RowBox[{"220", ",", " ", "220"}], "}"}], "raytracing grid resolution in pixels"},
+      {"\"TickGrid\"", "22", "number of electric vector position angle (EVPA) ticks sampled per axis"},
       {"\"BlurRadius\"", "1.5", "Gaussian VLBI beam smoothing radius in pixels"},
       {"\"ReturnStokes\"", sysLink["False"], "if True, returns raw Stokes I, Q, U arrays instead of a rendered graphic"}
     }]
@@ -823,7 +865,19 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Integrates exact gravitational redshift and Doppler beaming factors across a Kerr or Kerr-Newman accretion disk to produce broadened fluorescent iron K-alpha line profiles."}]
+    makeNoteCell[{"Integrates exact gravitational redshift and Doppler beaming factors across a Kerr or Kerr-Newman accretion disk to produce broadened fluorescent iron K-alpha line profiles."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Mass\"", "1.0", "black hole mass in geometric units"},
+      {"\"Charge\"", "0.0", "dimensionless Kerr-Newman electric charge parameter q* = Q/M"},
+      {"\"DiskInnerRadius\"", sysLink["Automatic"], "inner accretion disk radius (defaults to the spin-dependent innermost stable circular orbit)"},
+      {"\"DiskOuterRadius\"", "20.0", "outer accretion disk radius"},
+      {"\"EmissivityIndex\"", "3.0", {"radial disk surface emissivity power-law index ", inline[ti["q"]]}},
+      {"\"RestEnergy\"", "6.4", "rest-frame emission line energy in keV"},
+      {"\"EnergyRange\"", RowBox[{"{", RowBox[{"0.15", ",", " ", "1.35"}], "}"}], "fractional observed energy range relative to the rest energy"},
+      {"\"Bins\"", "160", "number of energy bins in the output spectrum"},
+      {"\"Resolution\"", "220", "image-plane raytracing grid resolution per axis"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Compute a 100-bin relativistically broadened line profile for ", inline["a* = 0.98"], " at ", inline["35\[Degree]"], ":"}},
@@ -859,7 +913,21 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Higher spin brings the inner stable orbit closer to the event horizon, creating a prominent low-energy redshifted tail below 6.4 keV."}]
+    makeNoteCell[{"Higher spin brings the inner stable orbit closer to the event horizon, creating a prominent low-energy redshifted tail below 6.4 keV."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Mass\"", "1.0", "black hole mass in geometric units"},
+      {"\"Charge\"", "0.0", "dimensionless Kerr-Newman electric charge parameter q* = Q/M"},
+      {"\"DiskInnerRadius\"", sysLink["Automatic"], "inner accretion disk radius (defaults to the spin-dependent innermost stable circular orbit)"},
+      {"\"DiskOuterRadius\"", "20.0", "outer accretion disk radius"},
+      {"\"EmissivityIndex\"", "3.0", {"radial disk surface emissivity power-law index ", inline[ti["q"]]}},
+      {"\"RestEnergy\"", "6.4", "rest-frame emission line energy in keV"},
+      {"\"EnergyRange\"", RowBox[{"{", RowBox[{"0.15", ",", " ", "1.35"}], "}"}], "fractional observed energy range relative to the rest energy"},
+      {"\"Bins\"", "160", "number of energy bins in the plotted spectrum"},
+      {"\"Resolution\"", "220", "image-plane raytracing grid resolution per axis"},
+      {sysLink["ImageSize"], "560", "width of the output plot in points"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the plot canvas"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Overlay 6.4 keV Fe K-alpha line profiles for Schwarzschild (0.0) and rapidly spinning Kerr (0.98) black holes:"}},
@@ -891,7 +959,15 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Evolves a spherical cluster of free-falling test particles through Boyer-Lindquist Kerr geodesics, returning a 3D coordinate tensor across proper-time snapshots."}]
+    makeNoteCell[{"Evolves a spherical cluster of free-falling test particles through Boyer-Lindquist Kerr geodesics, returning a 3D coordinate tensor across proper-time snapshots."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"StarRadius\"", "0.75", "initial radius of the spherical stellar test-particle cloud in geometric units"},
+      {"\"Particles\"", "180", "number of stellar test particles in the cluster"},
+      {"\"Snapshots\"", "48", "number of output proper-time snapshots recorded"},
+      {"\"StepsPerSnapshot\"", "28", "number of geodesic integration steps per snapshot"},
+      {"\"StepSize\"", "0.35", "Mino-time integration step size"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Integrate a bound tidal disruption sequence and inspect tensor dimensions {snapshots, particles, 3}:"}},
@@ -923,7 +999,19 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Displays the Kerr event horizon, translucent oblate ergosphere boundary, and the tidally stretched debris cloud."}]
+    makeNoteCell[{"Displays the Kerr event horizon, translucent oblate ergosphere boundary, and the tidally stretched debris cloud."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"StarRadius\"", "0.75", "initial radius of the spherical stellar test-particle cloud in geometric units"},
+      {"\"Particles\"", "180", "number of stellar test particles in the cluster"},
+      {"\"Snapshots\"", "48", "number of proper-time snapshots computed along the disruption"},
+      {"\"StepsPerSnapshot\"", "28", "number of geodesic integration steps per snapshot"},
+      {"\"StepSize\"", "0.35", "Mino-time integration step size"},
+      {"\"Snapshot\"", "-1", {"snapshot index to display (", inline["-1"], " for final snapshot, or ", inline[sysLink["All"]], " for full tidal stream envelope)"}},
+      {sysLink["ImageSize"], "560", "width of the output 3D plot in points"},
+      {sysLink["ViewPoint"], RowBox[{"{", RowBox[{"2.2", ",", " ", "-1.9", ",", " ", "1.15"}], "}"}], "3D camera viewing position"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the 3D scene"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize a tidally stretched star wrapping in a bound 3D stream around a rotating Kerr black hole:"}},
@@ -955,7 +1043,14 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Returns an Association containing Time, HPlus, HCross, Frequency, ChirpMass, FinalMass, FinalSpin, RingdownFrequency, RingdownDampingTime, and PeakStrain."}]
+    makeNoteCell[{"Returns an Association containing Time, HPlus, HCross, Frequency, ChirpMass, FinalMass, FinalSpin, RingdownFrequency, RingdownDampingTime, and PeakStrain."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Distance\"", "410.0", "luminosity distance to the binary merger in megaparsecs (Mpc)"},
+      {"\"Inclination\"", "30.0", "orbital plane inclination angle relative to the line of sight in degrees"},
+      {"\"Duration\"", "1.2", "waveform duration leading up to merger and ringdown in seconds"},
+      {"\"SampleRate\"", "4096", "time-series sampling rate in Hz"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Compute GW150914 remnant properties and peak strain:"}},
@@ -990,7 +1085,16 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Accepts all options of ", inline[pacLink["BinaryBlackHoleWaveform"]], " plus PitchShift and Polarization."}]
+    makeNoteCell[{"Synthesizes a normalized gravitational-wave chirp audio signal directly from the inspiral, merger, and quasinormal-mode ringdown strain of a binary black hole coalescence."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Distance\"", "410.0", "luminosity distance to the binary merger in megaparsecs (Mpc)"},
+      {"\"Inclination\"", "30.0", "orbital plane inclination angle relative to the line of sight in degrees"},
+      {"\"Duration\"", "1.2", "waveform duration leading up to merger and ringdown in seconds"},
+      {"\"SampleRate\"", "4096", "audio and strain sampling rate in Hz"},
+      {"\"PitchShift\"", "1.0", "multiplicative frequency scaling factor for shifting heavy mergers into the audible range"},
+      {"\"Polarization\"", "\"Plus\"", {"gravitational-wave strain polarization (", inline["\"Plus\""], " for h+ or ", inline["\"Cross\""], " for hx)"}}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Generate a playable audio chirp for a 36 + 29 solar mass merger:"}},
@@ -1022,7 +1126,16 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Displays the characteristic inspiral chirp, peak merger amplitude, and damped quasinormal-mode ringdown."}]
+    makeNoteCell[{"Displays the characteristic inspiral chirp, peak merger amplitude, and damped quasinormal-mode ringdown."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Distance\"", "410.0", "luminosity distance to the binary merger in megaparsecs (Mpc)"},
+      {"\"Inclination\"", "30.0", "orbital plane inclination angle relative to the line of sight in degrees"},
+      {"\"Duration\"", "1.2", "waveform duration leading up to merger and ringdown in seconds"},
+      {"\"SampleRate\"", "4096", "time-series sampling rate in Hz"},
+      {sysLink["ImageSize"], "580", "width of the combined waveform and frequency panels in points"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the plot panels"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot the gravitational-wave strain and chirp frequency of GW150914:"}},
@@ -1103,7 +1216,18 @@ buildSymbolNotebook[<|
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Set \"Type\" -> \"Flamm\" for equatorial spatial slices (with optional charge) or \"Type\" -> \"KerrHorizon\" for Smarr's horizon surface colored by Gaussian curvature."}]
+    makeNoteCell[{"Set \"Type\" -> \"Flamm\" for equatorial spatial slices (with optional charge) or \"Type\" -> \"KerrHorizon\" for Smarr's horizon surface colored by Gaussian curvature."}],
+    makeNoteCell[{"The following options can be given:"}],
+    makeOptionTable[{
+      {"\"Type\"", "\"Flamm\"", {"embedding diagram type (", inline["\"Flamm\""], " for equatorial spatial slice or ", inline["\"KerrHorizon\""], " for Smarr horizon surface)"}},
+      {"\"Mass\"", "1.0", "black hole mass in geometric units"},
+      {"\"Spin\"", "0.0", "dimensionless Kerr spin parameter a*"},
+      {"\"Charge\"", "0.0", "dimensionless Kerr-Newman electric charge parameter q*"},
+      {"\"MaxRadius\"", "12.0", "maximum radial extent plotted in Flamm's paraboloid mode"},
+      {sysLink["ImageSize"], "560", "width of the output 3D embedding diagram in points"},
+      {sysLink["ViewPoint"], RowBox[{"{", RowBox[{"2.2", ",", " ", "-2.0", ",", " ", "1.1"}], "}"}], "3D camera viewing position"},
+      {sysLink["Background"], RowBox[{sysLink["RGBColor"], "[", RowBox[{"0.03", ",", " ", "0.04", ",", " ", "0.08"}], "]"}], "background color for the 3D scene"}
+    }]
   },
   "Examples" -> makeExampleCells[{
       {"Text", {"Render Smarr's Kerr horizon showing crimson negative polar Gaussian curvature at ", inline["a* = 0.97"], ":"}},
