@@ -775,17 +775,42 @@ buildSymbolNotebook[<|
     {
       RowBox[{"BlackHolePreset", "[", ti["name"], "]"}],
       {"returns ", inline[sysLink["Quantity"]], "-tagged physical scales and recommended render options for the named black hole."}
+    },
+    {
+      RowBox[{"BlackHolePreset", "[", RowBox[{ti["name"], ",", " ", ti["prop"]}], "]"}],
+      {"extracts a specific property such as ", inline["\"Mass\""], ", ", inline["\"ShadowAngularDiameter\""], ", or ", inline["\"RenderOptions\""], " for the named preset."}
     }
   },
   "Notes" -> {
-    makeNoteCell[{"Includes M87*, SagittariusA*, CygnusX1, GW150914, TON618, and Gargantua."}]
+    makeNoteCell[{"Includes M87*, SagittariusA* (alias SgrA*), CygnusX1 (alias CygX1), GW150914, TON618, and Gargantua."}],
+    makeNoteCell[{"Each preset provides ", inline[sysLink["Quantity"]], "-tagged observables (", inline["\"Mass\""], ", ", inline["\"Distance\""], ", ", inline["\"SchwarzschildRadius\""], ", ", inline["\"OuterHorizonRadius\""], ", ", inline["\"ISCORadius\""], ", ", inline["\"ISCOOrbitalPeriod\""], ", ", inline["\"ShadowAngularDiameter\""], ", and ", inline["\"HawkingTemperature\""], ") directly compatible with ", inline[sysLink["UnitConvert"]], "."}],
+    makeNoteCell[{"Splicing ", inline[RowBox[{sysLink["Sequence"], " ", "@@", " ", RowBox[{"BlackHolePreset", "[", RowBox[{ti["name"], ",", " ", "\"RenderOptions\""}], "]"}]}]], " directly into ", inline[pacLink["BlackHoleRender"]], " reproduces each object's spin, inclination, and jet configuration."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Inspect physical observables for M87*:"}},
+      {"Text", {"List all built-in black hole presets and inspect M87*:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHolePreset[\"M87*\"]"}
+      {"Code", "BlackHolePreset[]"},
+      {"Code", "BlackHolePreset[\"M87*\"]"},
+      {"Delimiter"},
+      {"Text", {"Render a preset directly by splicing its recommended ", inline["\"RenderOptions\""], " into ", inline[pacLink["BlackHoleRender"]], ":"}},
+      {"Code", "BlackHoleRender[ImageSize -> {320, 180}, Sequence @@ BlackHolePreset[\"Gargantua\", \"RenderOptions\"]]"},
+      {"Delimiter"},
+      {"Text", {"Compare the relativistic appearances of three iconic black holes side by side:"}},
+      {"Code", "GraphicsRow[Labeled[BlackHoleRender[ImageSize -> {220, 130}, Sequence @@ BlackHolePreset[#, \"RenderOptions\"]], #, Top] & /@ {\"M87*\", \"SagittariusA*\", \"Gargantua\"}, ImageSize -> 540]"},
+      {"Delimiter"},
+      {"Text", {"Build a comparison ", inline[sysLink["Dataset"]], " of horizon scales, shadow angular sizes, and ISCO orbital periods across all presets using ", inline[sysLink["UnitConvert"]], ":"}},
+      {"Code", "Dataset[Table[With[{p = BlackHolePreset[name]}, <|\"Name\" -> name, \"Spin\" -> p[\"Spin\"], \"HorizonAU\" -> UnitConvert[p[\"OuterHorizonRadius\"], \"AstronomicalUnits\"], \"Shadow\" -> p[\"ShadowAngularDiameter\"], \"ISCOPeriod\" -> p[\"ISCOOrbitalPeriod\"]|>], {name, BlackHolePreset[]}]]"},
+      {"Delimiter"},
+      {"Text", {"Drive ", inline[pacLink["BlackHolePolarizationPlot"]], " with the spin and inclination of M87* to visualize its EHT-style magnetic polarization swirl:"}},
+      {"Code", "With[{p = BlackHolePreset[\"M87*\"]}, BlackHolePolarizationPlot[\"Spin\" -> p[\"Spin\"], \"Inclination\" -> (\"Inclination\" /. p[\"RenderOptions\"]), \"Resolution\" -> {140, 140}, ImageSize -> 320]]"},
+      {"Delimiter"},
+      {"Text", {"Compare relativistic 6.4 keV Fe K\[Alpha] X-ray line broadening across Sagittarius A*, M87*, and Cygnus X-1:"}},
+      {"Code", "With[{spins = BlackHolePreset[#, \"Spin\"] & /@ {\"SagittariusA*\", \"M87*\", \"CygnusX1\"}}, BlackHoleSpectrumPlot[spins, 35.0, \"Resolution\" -> 110, ImageSize -> 380]]"},
+      {"Delimiter"},
+      {"Text", {"Visualize the 3D Smarr Kerr horizon embedding for fast-spinning Cygnus X-1 (showing negative polar Gaussian curvature in crimson):"}},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> BlackHolePreset[\"CygnusX1\", \"Spin\"], ImageSize -> 340]"}
     }],
-  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender"}
+  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender", "BlackHolePolarizationPlot", "BlackHoleSpectrumPlot", "BlackHoleEmbeddingPlot3D", "sys:Quantity", "sys:UnitConvert"}
 |>];
 
 (* 22. BlackHoleEmbeddingPlot3D *)
