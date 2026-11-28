@@ -259,9 +259,21 @@ buildSymbolNotebook[<|
     makeNoteCell[{"If the compiled library is not available for the current ", inline[sysLink["$SystemID"]], ", a message is issued and ", inline[sysLink["$Failed"]], " is returned."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Load the paclet and verify that the simulation engine is active:"}},
+      {"Text", {"Load the paclet and query the active simulation engine version:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "EventHorizonLibraryVersion[]"}
+      {"Code", "EventHorizonLibraryVersion[]"},
+      {"Delimiter"},
+      {"Text", {"Verify that the native simulation library loaded cleanly and returned a positive integer:"}},
+      {"Code", "IntegerQ[EventHorizonLibraryVersion[]] && EventHorizonLibraryVersion[] > 0"},
+      {"Delimiter"},
+      {"Text", {"Decode major and minor version components from the integer version code:"}},
+      {"Code", "With[{v = EventHorizonLibraryVersion[]}, <|\"Major\" -> Quotient[v, 100], \"Minor\" -> Mod[v, 100]|>]"},
+      {"Delimiter"},
+      {"Text", {"Inspect the active ", inline[sysLink["$SystemID"]], " platform alongside the engine version:"}},
+      {"Code", "<|\"SystemID\" -> $SystemID, \"EngineVersion\" -> EventHorizonLibraryVersion[]|>"},
+      {"Delimiter"},
+      {"Text", {"Guard a downstream simulation workflow by verifying the engine version before computing Kerr radii:"}},
+      {"Code", "If[IntegerQ[EventHorizonLibraryVersion[]], BlackHoleProperties[1.0, 0.9][\"OuterHorizon\"], $Failed]"}
     }],
   "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender", "TraceNullGeodesic", "BlackHoleGeodesicPlot"}
 |>];
@@ -277,6 +289,10 @@ buildSymbolNotebook[<|
     {
       RowBox[{"BlackHoleProperties", "[", RowBox[{ti["m"], ",", " ", ti["a"]}], "]"}],
       {"returns characteristic Kerr black hole radii for mass ", inline[ti["m"]], " and dimensionless spin ", inline[RowBox[{"-1", " ", "<=", " ", ti["a"], " ", "<=", " ", "1"}]], "."}
+    },
+    {
+      RowBox[{"BlackHoleProperties", "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", ti["q"]}], "]"}],
+      {"returns characteristic Kerr-Newman black hole radii for dimensionless spin and charge satisfying ", inline[RowBox[{SuperscriptBox[ti["a"], "2"], " ", "+", " ", SuperscriptBox[ti["q"], "2"], " ", "<=", " ", "1"}]], "."}
     }
   },
   "Notes" -> {
@@ -292,7 +308,19 @@ buildSymbolNotebook[<|
       {"Code", "BlackHoleProperties[1.0]"},
       {"Delimiter"},
       {"Text", {"Compare with a rapidly spinning Kerr black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], "), where the prograde innermost stable circular orbit shrinks from 6M to 1.61M:"}},
-      {"Code", "BlackHoleProperties[1.0, 0.98]"}
+      {"Code", "BlackHoleProperties[1.0, 0.98]"},
+      {"Delimiter"},
+      {"Text", {"Examine a retrograde spin (", inline[RowBox[{ti["a"], " ", "=", " ", "-0.95"}]], "), where counter-rotating stable circular orbits are pushed outward near 8.85M:"}},
+      {"Code", "BlackHoleProperties[1.0, -0.95]"},
+      {"Delimiter"},
+      {"Text", {"Compute characteristic radii for a charged, rotating Kerr-Newman black hole (", inline[RowBox[{ti["m"], " ", "=", " ", "1.0"}]], ", ", inline[RowBox[{ti["a"], " ", "=", " ", "0.4"}]], ", ", inline[RowBox[{ti["q"], " ", "=", " ", "0.8"}]], "):"}},
+      {"Code", "BlackHoleProperties[1.0, 0.4, 0.8]"},
+      {"Delimiter"},
+      {"Text", {"Plot how the outer horizon, prograde photon orbit, and prograde ISCO vary continuously with dimensionless spin:"}},
+      {"Code", "Plot[{BlackHoleProperties[1.0, a][\"OuterHorizon\"], BlackHoleProperties[1.0, a][\"ProgradePhotonOrbit\"], BlackHoleProperties[1.0, a][\"ProgradeISCO\"]}, {a, -0.99, 0.99}, PlotLegends -> {\"OuterHorizon\", \"PhotonOrbit\", \"ISCO\"}, Frame -> True, FrameLabel -> {\"Dimensionless Spin a*\", \"Radius (M)\"}, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Compare Schwarzschild, moderate Kerr, near-extremal Kerr, and charged Kerr-Newman black holes in a ", inline[sysLink["Dataset"]], ":"}},
+      {"Code", "Dataset[Table[With[{p = BlackHoleProperties[1.0, First[cfg], Last[cfg]]}, <|\"Config\" -> cfg, \"r+\" -> p[\"OuterHorizon\"], \"Photon\" -> p[\"ProgradePhotonOrbit\"], \"ISCO\" -> p[\"ProgradeISCO\"], \"bCrit\" -> p[\"CriticalImpactParameter\"]|>], {cfg, {{0.0, 0.0}, {0.7, 0.0}, {0.99, 0.0}, {0.4, 0.85}}}]]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "TraceNullGeodesic", "BlackHoleGeodesicPlot", "EventHorizonLibraryVersion"}
 |>];
@@ -322,7 +350,22 @@ buildSymbolNotebook[<|
       {"Text", {"Trace a captured light ray (", inline[RowBox[{ti["b"], " ", "=", " ", "4.0"}]], ") that plunges to the event horizon and an escaping lensed ray (", inline[RowBox[{ti["b"], " ", "=", " ", "7.0"}]], "):"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
       {"Code", "ptsCaptured = TraceNullGeodesic[1.0, 4.0]; Last[ptsCaptured]"},
-      {"Code", "ptsEscaped = TraceNullGeodesic[1.0, 7.0]; Last[ptsEscaped]"}
+      {"Code", "ptsEscaped = TraceNullGeodesic[1.0, 7.0]; Last[ptsEscaped]"},
+      {"Delimiter"},
+      {"Text", {"Trace a grazing photon just outside the critical impact parameter (", inline[RowBox[{ti["b"], " ", "=", " ", "5.205"}]], ") that loops around the photon sphere before escaping:"}},
+      {"Code", "ptsLoop = TraceNullGeodesic[1.0, 5.205, \"MaxSteps\" -> 3500]; ListLinePlot[ptsLoop, AspectRatio -> Automatic, PlotRange -> {{-12, 12}, {-12, 12}}, ImageSize -> 300]"},
+      {"Delimiter"},
+      {"Text", {"Measure the outgoing deflection angle at ", inline[RowBox[{ti["b"], " ", "=", " ", "15.0"}]], " and compare against Einstein's weak-field formula ", inline[RowBox[{"4", " ", ti["m"], "/", ti["b"]}]], ":"}},
+      {"Code", "With[{pts = TraceNullGeodesic[1.0, 15.0, \"StartX\" -> 60.0, \"MaxSteps\" -> 4000]}, With[{d = Last[pts] - pts[[-2]]}, <|\"MeasuredRadians\" -> -ArcTan[d[[1]], d[[2]]], \"Einstein4MOverB\" -> 4.0/15.0|>]]"},
+      {"Delimiter"},
+      {"Text", {"Compute the closest-approach radial distance ", inline[sysLink["Min"]], " across a sequence of impact parameters above capture:"}},
+      {"Code", "Table[b -> Min[Norm /@ TraceNullGeodesic[1.0, b]], {b, Range[5.3, 9.3, 1.0]}]"},
+      {"Delimiter"},
+      {"Text", {"Adjust integration domain and resolution using ", inline["\"StartX\""], ", ", inline["\"StepSize\""], ", and ", inline["\"MaxSteps\""], ":"}},
+      {"Code", "Length[TraceNullGeodesic[1.0, 6.0, \"StartX\" -> 20.0, \"StepSize\" -> 0.1, \"MaxSteps\" -> 2000]]"},
+      {"Delimiter"},
+      {"Text", {"Plot a custom family of deflected null geodesics using ", inline[sysLink["ListLinePlot"]], ":"}},
+      {"Code", "ListLinePlot[Table[TraceNullGeodesic[1.0, b], {b, {5.5, 6.5, 8.0, 10.0}}], AspectRatio -> Automatic, PlotRange -> {{-20, 20}, {-14, 14}}, Epilog -> {Black, Disk[{0, 0}, 2.0]}, ImageSize -> 320]"}
     }],
   "SeeAlso" -> {"BlackHoleGeodesicPlot", "BlackHoleProperties", "BlackHoleRender"}
 |>];
@@ -353,7 +396,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize a bundle of Schwarzschild null geodesics bending around the event horizon and photon sphere:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleGeodesicPlot[1.0, ImageSize -> 420]"}
+      {"Code", "BlackHoleGeodesicPlot[1.0, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Specify a dense custom set of impact parameters bracketing the critical capture radius ", inline[RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}]}]], " (", inline["5.196M"], "):"}},
+      {"Code", "BlackHoleGeodesicPlot[1.0, {-5.5, -5.24, -5.18, -4.8, 4.8, 5.18, 5.24, 5.5}, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Scale the black hole mass to ", inline[RowBox[{ti["m"], " ", "=", " ", "2.0"}]], ", doubling the event horizon, photon sphere, and capture scale:"}},
+      {"Code", "BlackHoleGeodesicPlot[2.0, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Zoom into the strong-field photon-sphere region using ", inline[sysLink["PlotRange"]], ":"}},
+      {"Code", "BlackHoleGeodesicPlot[1.0, PlotRange -> {{-10, 10}, {-8, 8}}, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Customize the canvas with a deep navy ", inline[sysLink["Background"]], " and higher step density:"}},
+      {"Code", "BlackHoleGeodesicPlot[1.0, {-7.0, -5.22, -4.5, 4.5, 5.22, 7.0}, \"StepSize\" -> 0.12, Background -> RGBColor[0.08, 0.04, 0.14], ImageSize -> 360]"}
     }],
   "SeeAlso" -> {"TraceNullGeodesic", "BlackHoleProperties", "BlackHoleRender", "sys:Graphics"}
 |>];
@@ -405,13 +460,28 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Render a non-rotating Schwarzschild black hole with a lensed accretion disk:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleRender[ImageSize -> {320, 180}]"},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}]"},
       {"Delimiter"},
       {"Text", {"Render a rapidly rotating Kerr black hole showing the flattened D-shaped shadow and strong Doppler beaming:"}},
-      {"Code", "BlackHoleRender[ImageSize -> {320, 180}, \"Spin\" -> 0.98, \"Inclination\" -> 12.0, \"CameraDistance\" -> 16.0]"},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}, \"Spin\" -> 0.98, \"Inclination\" -> 12.0, \"CameraDistance\" -> 16.0]"},
+      {"Delimiter"},
+      {"Text", {"Add twin relativistic polar jets along the Kerr spin axis using ", inline["\"Jets\""], ":"}},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}, \"Spin\" -> 0.95, \"Jets\" -> 1.8, \"Inclination\" -> 18.0]"},
+      {"Delimiter"},
+      {"Text", {"Switch to a thick volumetric accretion torus with ", inline["\"DiskThickness\""], " and an orbiting hot spot:"}},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}, \"Spin\" -> 0.9, \"DiskThickness\" -> 0.25, \"HotSpot\" -> 1.4, \"Inclination\" -> 10.0]"},
+      {"Delimiter"},
+      {"Text", {"Observe relativistic forward aberration from a radially free-falling observer frame:"}},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}, \"Spin\" -> 0.9, \"ObserverFrame\" -> \"FreeFall\", \"CameraDistance\" -> 12.0]"},
+      {"Delimiter"},
+      {"Text", {"Inspect false-color diagnostic ", inline["\"Redshift\""], " and photon ", inline["\"WindingNumber\""], " maps side by side:"}},
+      {"Code", "GraphicsRow[{Labeled[BlackHoleRender[ImageSize -> {220, 124}, \"Spin\" -> 0.92, \"RenderMode\" -> \"Redshift\"], \"Redshift\", Top], Labeled[BlackHoleRender[ImageSize -> {220, 124}, \"Spin\" -> 0.92, \"RenderMode\" -> \"WindingNumber\"], \"WindingNumber\", Top]}, ImageSize -> 500]"},
+      {"Delimiter"},
+      {"Text", {"Render a charged, rotating Kerr-Newman black hole (", inline[RowBox[{ti["q"], " ", "=", " ", "0.85"}]], ") showing the contracted shadow:"}},
+      {"Code", "BlackHoleRender[ImageSize -> {300, 168}, \"Spin\" -> 0.4, \"Charge\" -> 0.85, \"Inclination\" -> 16.0]"},
       {"Delimiter"},
       {"Text", {"Gravitationally lens a custom equirectangular skybox into an Einstein ring with the accretion disk disabled:"}},
-      {"Code", "sky = Rasterize[Graphics[{{RGBColor[0.04, 0.06, 0.14], Rectangle[{0, 0}, {360, 180}]}, {RGBColor[0.35, 0.65, 0.95, 0.6], Table[Line[{{x, 0}, {x, 180}}], {x, 0, 360, 20}], Table[Line[{{0, y}, {360, y}}], {y, 20, 160, 20}]}, {RGBColor[1.0, 0.8, 0.35], Disk[{180, 90}, 8]}}, PlotRange -> {{0, 360}, {0, 180}}, PlotRangePadding -> 0, ImagePadding -> 0, AspectRatio -> 1/2], RasterSize -> {512, 256}]; BlackHoleRender[ImageSize -> {320, 180}, \"Inclination\" -> 0.0, \"AccretionDisk\" -> False, \"BackgroundImage\" -> sky]"}
+      {"Code", "sky = Rasterize[Graphics[{{RGBColor[0.04, 0.06, 0.14], Rectangle[{0, 0}, {360, 180}]}, {RGBColor[0.35, 0.65, 0.95, 0.6], Table[Line[{{x, 0}, {x, 180}}], {x, 0, 360, 20}], Table[Line[{{0, y}, {360, y}}], {y, 20, 160, 20}]}, {RGBColor[1.0, 0.8, 0.35], Disk[{180, 90}, 8]}}, PlotRange -> {{0, 360}, {0, 180}}, PlotRangePadding -> 0, ImagePadding -> 0, AspectRatio -> 1/2], RasterSize -> {512, 256}]; BlackHoleRender[ImageSize -> {300, 168}, \"Inclination\" -> 0.0, \"AccretionDisk\" -> False, \"BackgroundImage\" -> sky]"}
     }],
   "SeeAlso" -> {"BlackHoleProperties", "BlackHoleGeodesicPlot", "TraceNullGeodesic", "BlackHoleOrbitPlot", "sys:Image"}
 |>];
@@ -435,9 +505,21 @@ buildSymbolNotebook[<|
     }]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Trace a relativistic precessing orbit and check its final position:"}},
+      {"Text", {"Trace a relativistic precessing orbit and check its point array dimensions:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "pts = TraceMassiveOrbit[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 2000]; Dimensions[pts]"}
+      {"Code", "pts = TraceMassiveOrbit[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 2000]; Dimensions[pts]"},
+      {"Delimiter"},
+      {"Text", {"Verify radial conservation for an exact circular orbit at ", inline[RowBox[{ti["r"], " ", "=", " ", RowBox[{"10", " ", ti["m"]}]}]], " with ", inline[RowBox[{SubscriptBox[ti["v"], "\[Phi]"], " ", "=", " ", RowBox[{"1", "/", RowBox[{sysLink["Sqrt"], "[", "7", "]"}]}]}]], ":"}},
+      {"Code", "MinMax[Norm /@ TraceMassiveOrbit[1.0, 10.0, 0.0, 1.0/Sqrt[7.0], \"MaxSteps\" -> 1200]]"},
+      {"Delimiter"},
+      {"Text", {"Integrate a low-angular-momentum plunging orbit and verify capture near the ", inline["2M"], " event horizon:"}},
+      {"Code", "Norm[Last[TraceMassiveOrbit[1.0, 12.0, 0.0, 0.20, \"MaxSteps\" -> 1500]]]"},
+      {"Delimiter"},
+      {"Text", {"Plot the radial distance ", inline[RowBox[{"r", "(", ti["n"], ")"}]], " across integration steps for a perihelion-precessing orbit:"}},
+      {"Code", "ListLinePlot[Norm /@ TraceMassiveOrbit[1.0, 14.0, 0.0, 0.295, \"MaxSteps\" -> 1500], Frame -> True, FrameLabel -> {\"Step\", \"r / M\"}, ImageSize -> 320]"},
+      {"Delimiter"},
+      {"Text", {"Control integration fineness with ", inline["\"StepSize\""], " and compare total sample counts:"}},
+      {"Code", "{Length[TraceMassiveOrbit[1.0, 14.0, 0.0, 0.295, \"MaxSteps\" -> 1000, \"StepSize\" -> 0.1]], Length[TraceMassiveOrbit[1.0, 14.0, 0.0, 0.295, \"MaxSteps\" -> 1000, \"StepSize\" -> 0.3]]}"}
     }],
   "SeeAlso" -> {"BlackHoleOrbitPlot", "TraceNullGeodesic", "BlackHoleProperties", "BlackHoleRender"}
 |>];
@@ -458,7 +540,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot a relativistic zoom-whirl orbit around a unit-mass Schwarzschild black hole:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 3000, ImageSize -> 420]"}
+      {"Code", "BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 3000, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Visualize classic general-relativistic perihelion precession forming a multi-lobed rosette:"}},
+      {"Code", "BlackHoleOrbitPlot[1.0, 14.0, 0.0, 0.295, \"MaxSteps\" -> 3000, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Plot a plunging trajectory spiraling inside the ISCO and falling across the horizon:"}},
+      {"Code", "BlackHoleOrbitPlot[1.0, 12.0, 0.0, 0.20, \"MaxSteps\" -> 1500, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Plot a stable circular orbit at ", inline[RowBox[{ti["r"], " ", "=", " ", RowBox[{"10", " ", ti["m"]}]}]], " outside the dotted 6M ISCO:"}},
+      {"Code", "BlackHoleOrbitPlot[1.0, 10.0, 0.0, 1.0/Sqrt[7.0], \"MaxSteps\" -> 1200, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Zoom into the inner strong-field region around the ISCO with ", inline[sysLink["PlotRange"]], " and a custom background:"}},
+      {"Code", "BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 2000, PlotRange -> {{-12, 12}, {-12, 12}}, Background -> RGBColor[0.08, 0.05, 0.12], ImageSize -> 360]"}
     }],
   "SeeAlso" -> {"TraceMassiveOrbit", "BlackHoleGeodesicPlot", "BlackHoleProperties", "BlackHoleOrbitPlot3D", "sys:Graphics"}
 |>];
@@ -483,7 +577,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot the analytical Kerr shadow boundary for ", inline[RowBox[{ti["a"], " ", "=", " ", "0.98"}]], ":"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "ListLinePlot[BlackHoleShadowCurve[1.0, 0.98, 0.0], AspectRatio -> Automatic, ImageSize -> 320]"}
+      {"Code", "ListLinePlot[BlackHoleShadowCurve[1.0, 0.98, 0.0], AspectRatio -> Automatic, ImageSize -> 300]"},
+      {"Delimiter"},
+      {"Text", {"Overlay equatorial black hole shadows across spins 0.0, 0.7, and 0.99 to observe frame-dragging displacement and flattening:"}},
+      {"Code", "ListLinePlot[Table[BlackHoleShadowCurve[1.0, a, 0.0], {a, {0.0, 0.7, 0.99}}], PlotLegends -> {\"a* = 0\", \"a* = 0.7\", \"a* = 0.99\"}, AspectRatio -> Automatic, Frame -> True, FrameLabel -> {\"\[Alpha] / M\", \"\[Beta] / M\"}, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Show how the Kerr shadow symmetrizes as observer inclination increases from the equator (", inline["0\[Degree]"], ") toward the pole (" , inline["75\[Degree]"], "):"}},
+      {"Code", "ListLinePlot[Table[BlackHoleShadowCurve[1.0, 0.99, inc], {inc, {0.0, 35.0, 75.0}}], PlotLegends -> {\"0\[Degree]\", \"35\[Degree]\", \"75\[Degree]\"}, AspectRatio -> Automatic, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Demonstrate how increasing electric ", inline["\"Charge\""], " contracts the Kerr-Newman black hole shadow:"}},
+      {"Code", "ListLinePlot[Table[BlackHoleShadowCurve[1.0, 0.2, 0.0, \"Charge\" -> q], {q, {0.0, 0.7, 0.95}}], PlotLegends -> {\"q* = 0\", \"q* = 0.7\", \"q* = 0.95\"}, AspectRatio -> Automatic, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Measure horizontal centroid shift and width-to-height ratio of a near-extremal shadow:"}},
+      {"Code", "With[{pts = BlackHoleShadowCurve[1.0, 0.99, 0.0]}, <|\"CentroidAlpha\" -> Mean[pts[[All, 1]]], \"Width\" -> -Subtract @@ MinMax[pts[[All, 1]]], \"Height\" -> -Subtract @@ MinMax[pts[[All, 2]]]|>]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "BlackHoleProperties", "BinaryBlackHoleRender"}
 |>];
@@ -503,7 +609,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Integrate a 3D inclined orbit around a spinning Kerr black hole:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "Dimensions[TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1000]]"}
+      {"Code", "Dimensions[TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1000]]"},
+      {"Delimiter"},
+      {"Text", {"Compare prograde (", inline["0.95"], ") and retrograde (", inline["-0.95"], ") orbital radial bounds for identical initial conditions:"}},
+      {"Code", "Table[a -> MinMax[Norm /@ TraceKerrOrbit[1.0, a, 12.0, 1.0, 0.0, 0.12, 0.28, \"MaxSteps\" -> 1200]], {a, {0.95, -0.95}}]"},
+      {"Delimiter"},
+      {"Text", {"Plot radial oscillation over integration steps:"}},
+      {"Code", "ListLinePlot[Norm /@ TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1200], Frame -> True, FrameLabel -> {\"Step\", \"r / M\"}, ImageSize -> 320]"},
+      {"Delimiter"},
+      {"Text", {"Plot the vertical ", inline[ti["z"]], "-coordinate oscillation across the equatorial plane:"}},
+      {"Code", "ListLinePlot[TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1200][[All, 3]], Frame -> True, FrameLabel -> {\"Step\", \"z / M\"}, ImageSize -> 320]"},
+      {"Delimiter"},
+      {"Text", {"Render the raw 3D coordinate trajectory with ", inline[sysLink["Graphics3D"]], ":"}},
+      {"Code", "Graphics3D[{Orange, Line[TraceKerrOrbit[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1200]]}, Boxed -> False, ImageSize -> 300]"}
     }],
   "SeeAlso" -> {"BlackHoleOrbitPlot3D", "TraceMassiveOrbit", "BlackHoleProperties"}
 |>];
@@ -523,7 +641,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize Lense-Thirring precession around a rapidly rotating Kerr black hole:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1500, ImageSize -> 360]"}
+      {"Code", "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1500, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Compare a non-rotating Schwarzschild orbit against a frame-dragged Kerr orbit side by side:"}},
+      {"Code", "GraphicsRow[{Labeled[BlackHoleOrbitPlot3D[1.0, 0.0, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1200, ImageSize -> 240], \"a* = 0.0\", Top], Labeled[BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1200, ImageSize -> 240], \"a* = 0.95\", Top]}, ImageSize -> 520]"},
+      {"Delimiter"},
+      {"Text", {"Visualize a retrograde inclined orbit around a counter-rotating black hole (", inline[RowBox[{ti["a"], " ", "=", " ", "-0.90"}]], "):"}},
+      {"Code", "BlackHoleOrbitPlot3D[1.0, -0.90, 12.0, 1.0, 0.0, 0.12, 0.28, \"MaxSteps\" -> 1400, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Inspect nodal precession from directly above the spin axis using ", inline[sysLink["ViewPoint"]], ":"}},
+      {"Code", "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1500, ViewPoint -> {0, 0, 3.5}, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"View the inclined orbital plane edge-on with a black background:"}},
+      {"Code", "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1400, ViewPoint -> {0, -3.5, 0.2}, Background -> Black, ImageSize -> 340]"}
     }],
   "SeeAlso" -> {"TraceKerrOrbit", "BlackHoleOrbitPlot", "BlackHoleProperties"}
 |>];
@@ -555,7 +685,22 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Render an orbiting binary black hole pair with a circumbinary accretion disk:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BinaryBlackHoleRender[ImageSize -> {320, 180}, \"Separation\" -> 4.6]"}
+      {"Code", "BinaryBlackHoleRender[ImageSize -> {300, 168}, \"Separation\" -> 4.6]"},
+      {"Delimiter"},
+      {"Text", {"Disable the accretion disk and view near the orbital plane to highlight secondary eyebrow shadows:"}},
+      {"Code", "BinaryBlackHoleRender[ImageSize -> {300, 168}, \"AccretionDisk\" -> False, \"Inclination\" -> 2.0, \"Separation\" -> 4.2]"},
+      {"Delimiter"},
+      {"Text", {"Render an unequal-mass binary black hole pair with ", inline["\"Mass1\""], " = 1.4 and ", inline["\"Mass2\""], " = 0.6:"}},
+      {"Code", "BinaryBlackHoleRender[ImageSize -> {300, 168}, \"Mass1\" -> 1.4, \"Mass2\" -> 0.6, \"Separation\" -> 4.8]"},
+      {"Delimiter"},
+      {"Text", {"Sample three orbital phases across an orbit using ", inline["\"OrbitalPhase\""], ":"}},
+      {"Code", "GraphicsRow[Table[BinaryBlackHoleRender[ImageSize -> {200, 112}, \"OrbitalPhase\" -> ph], {ph, {0.0, 0.8, 1.6}}], ImageSize -> 540]"},
+      {"Delimiter"},
+      {"Text", {"Compare a tight binary (", inline["\"Separation\" -> 3.0"], ") against a wider pair (", inline["\"Separation\" -> 6.0"], "):"}},
+      {"Code", "GraphicsRow[{BinaryBlackHoleRender[ImageSize -> {240, 135}, \"Separation\" -> 3.0], BinaryBlackHoleRender[ImageSize -> {240, 135}, \"Separation\" -> 6.0]}, ImageSize -> 520]"},
+      {"Delimiter"},
+      {"Text", {"View the circumbinary accretion disk from a steeper camera ", inline["\"Inclination\""], " of 45 degrees:"}},
+      {"Code", "BinaryBlackHoleRender[ImageSize -> {300, 168}, \"Inclination\" -> 45.0, \"CameraDistance\" -> 22.0]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "BlackHoleShadowCurve", "BlackHoleProperties"}
 |>];
@@ -585,9 +730,24 @@ buildSymbolNotebook[<|
     }]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Look through the traversable wormhole throat into Universe B from l = 6.0:"}},
+      {"Text", {"Look through the traversable wormhole throat into Universe B from ", inline[RowBox[{ti["l"], " ", "=", " ", "6.0"}]], ":"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "WormholeRender[ImageSize -> {320, 180}, \"CameraPosition\" -> 6.0]"}
+      {"Code", "WormholeRender[ImageSize -> {300, 168}, \"CameraPosition\" -> 6.0]"},
+      {"Delimiter"},
+      {"Text", {"Stand right on the wormhole throat (", inline[RowBox[{ti["l"], " ", "=", " ", "0.0"}]], "), where each hemisphere looks into a different universe:"}},
+      {"Code", "WormholeRender[ImageSize -> {300, 168}, \"CameraPosition\" -> 0.0]"},
+      {"Delimiter"},
+      {"Text", {"Cross into Universe B (", inline[RowBox[{ti["l"], " ", "=", " ", "-6.0"}]], ") and look back through the throat toward Universe A:"}},
+      {"Code", "WormholeRender[ImageSize -> {300, 168}, \"CameraPosition\" -> -6.0]"},
+      {"Delimiter"},
+      {"Text", {"Visualize a flythrough sequence traversing the wormhole from ", inline[RowBox[{ti["l"], " ", "=", " ", "6.0"}]], " to ", inline[RowBox[{ti["l"], " ", "=", " ", "-4.0"}]], ":"}},
+      {"Code", "GraphicsRow[Table[WormholeRender[ImageSize -> {200, 112}, \"CameraPosition\" -> l], {l, {6.0, 1.5, -4.0}}], ImageSize -> 540]"},
+      {"Delimiter"},
+      {"Text", {"Widen the ", inline["\"ThroatRadius\""], " and pan the camera off-axis with ", inline["\"Yaw\""], ":"}},
+      {"Code", "WormholeRender[ImageSize -> {300, 168}, \"ThroatRadius\" -> 2.4, \"CameraPosition\" -> 6.5, \"Yaw\" -> 18.0]"},
+      {"Delimiter"},
+      {"Text", {"Render a full 360-degree equirectangular panorama from inside the throat entrance:"}},
+      {"Code", "WormholeRender[ImageSize -> {320, 160}, \"CameraPosition\" -> 3.0, \"Projection\" -> \"Equirectangular\"]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "BinaryBlackHoleRender", "sys:Image"}
 |>];
@@ -615,7 +775,22 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Visualize EHT-style polarization swirl ticks for a helical magnetic field:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHolePolarizationPlot[ImageSize -> 360, \"Resolution\" -> {140, 140}, \"MagneticField\" -> \"Helical\"]"}
+      {"Code", "BlackHolePolarizationPlot[ImageSize -> 320, \"Resolution\" -> {130, 130}, \"MagneticField\" -> \"Helical\"]"},
+      {"Delimiter"},
+      {"Text", {"Compare all four fluid-frame magnetic field geometries in a grid:"}},
+      {"Code", "GraphicsGrid[Partition[Table[Labeled[BlackHolePolarizationPlot[\"MagneticField\" -> f, \"Resolution\" -> {90, 90}, \"TickGrid\" -> 14, ImageSize -> 180], f, Top], {f, {\"Toroidal\", \"Radial\", \"Vertical\", \"Helical\"}}], 2], ImageSize -> 420]"},
+      {"Delimiter"},
+      {"Text", {"Compare polarization structure for non-rotating Schwarzschild vs rapidly spinning Kerr spacetimes:"}},
+      {"Code", "GraphicsRow[{Labeled[BlackHolePolarizationPlot[\"Spin\" -> 0.0, \"Resolution\" -> {110, 110}, ImageSize -> 220], \"a* = 0.0\", Top], Labeled[BlackHolePolarizationPlot[\"Spin\" -> 0.95, \"Resolution\" -> {110, 110}, ImageSize -> 220], \"a* = 0.95\", Top]}, ImageSize -> 480]"},
+      {"Delimiter"},
+      {"Text", {"Compare nearly face-on (", inline["75\[Degree]"], ") and strongly inclined (", inline["25\[Degree]"], ") observer orientations:"}},
+      {"Code", "GraphicsRow[{Labeled[BlackHolePolarizationPlot[\"Inclination\" -> 75.0, \"Resolution\" -> {110, 110}, ImageSize -> 220], \"75\[Degree]\", Top], Labeled[BlackHolePolarizationPlot[\"Inclination\" -> 25.0, \"Resolution\" -> {110, 110}, ImageSize -> 220], \"25\[Degree]\", Top]}, ImageSize -> 480]"},
+      {"Delimiter"},
+      {"Text", {"Simulate sharper versus coarser VLBI telescope beam resolution by varying ", inline["\"BlurRadius\""], ":"}},
+      {"Code", "GraphicsRow[{BlackHolePolarizationPlot[\"BlurRadius\" -> 0.5, \"Resolution\" -> {110, 110}, ImageSize -> 220], BlackHolePolarizationPlot[\"BlurRadius\" -> 3.0, \"Resolution\" -> {110, 110}, ImageSize -> 220]}, ImageSize -> 480]"},
+      {"Delimiter"},
+      {"Text", {"Return raw Stokes I, Q, U arrays with ", inline["\"ReturnStokes\" -> True"], " to compute the peak linear polarization amplitude:"}},
+      {"Code", "With[{s = BlackHolePolarizationPlot[\"ReturnStokes\" -> True, \"Resolution\" -> {80, 80}]}, <|\"Keys\" -> Keys[s], \"MaxLinearP\" -> Max[Sqrt[s[\"Q\"]^2 + s[\"U\"]^2]]|>]"}
     }],
   "SeeAlso" -> {"BlackHoleRender", "BlackHoleSpectrumPlot", "BlackHoleProperties"}
 |>];
@@ -633,9 +808,21 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Integrates exact gravitational redshift and Doppler beaming factors across a Kerr or Kerr-Newman accretion disk to produce broadened fluorescent iron K-alpha line profiles."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Compare line flux in the relativistic red wing for a* = 0.98:"}},
+      {"Text", {"Compute a 100-bin relativistically broadened line profile for ", inline["a* = 0.98"], " at ", inline["35\[Degree]"], ":"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "Dimensions[BlackHoleSpectrum[0.98, 35.0, \"Bins\" -> 100, \"Resolution\" -> 120]]"}
+      {"Code", "Dimensions[BlackHoleSpectrum[0.98, 35.0, \"Bins\" -> 100, \"Resolution\" -> 120]]"},
+      {"Delimiter"},
+      {"Text", {"Compare total relativistic red-wing flux below 4.0 keV for Schwarzschild versus rapidly spinning Kerr:"}},
+      {"Code", "Table[a -> Total[Select[BlackHoleSpectrum[a, 35.0, \"Bins\" -> 100, \"Resolution\" -> 110], First[#] < 4.0 &][[All, 2]]], {a, {0.0, 0.98}}]"},
+      {"Delimiter"},
+      {"Text", {"Find the peak observed photon energy in keV as inclination varies from ", inline["15\[Degree]"], " to ", inline["75\[Degree]"], ":"}},
+      {"Code", "Table[inc -> MaximalBy[BlackHoleSpectrum[0.9, inc, \"Bins\" -> 100, \"Resolution\" -> 110], Last][[1, 1]], {inc, {15.0, 45.0, 75.0}}]"},
+      {"Delimiter"},
+      {"Text", {"Compare shallow (", inline["2.0"], ") and steep (", inline["4.5"], ") disk emissivity profiles using ", inline[sysLink["ListLinePlot"]], ":"}},
+      {"Code", "ListLinePlot[Table[BlackHoleSpectrum[0.95, 35.0, \"EmissivityIndex\" -> q, \"Resolution\" -> 110], {q, {2.0, 4.5}}], PlotLegends -> {\"q = 2.0\", \"q = 4.5\"}, Frame -> True, FrameLabel -> {\"Energy (keV)\", \"Flux\"}, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Compute a line profile for a charged Kerr-Newman black hole with ", inline["\"Charge\" -> 0.7"], ":"}},
+      {"Code", "ListLinePlot[BlackHoleSpectrum[0.5, 35.0, \"Charge\" -> 0.7, \"Resolution\" -> 110], Frame -> True, FrameLabel -> {\"Energy (keV)\", \"Flux\"}, ImageSize -> 340]"}
     }],
   "SeeAlso" -> {"BlackHoleSpectrumPlot", "BlackHoleRender", "BlackHoleProperties"}
 |>];
@@ -659,7 +846,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Overlay 6.4 keV Fe K-alpha line profiles for Schwarzschild (0.0) and rapidly spinning Kerr (0.98) black holes:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleSpectrumPlot[{0.0, 0.98}, 35.0, \"Resolution\" -> 120, ImageSize -> 420]"}
+      {"Code", "BlackHoleSpectrumPlot[{0.0, 0.98}, 35.0, \"Resolution\" -> 110, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Plot a single emission line profile for a rapidly spinning black hole (" , inline["a* = 0.95"], "):"}},
+      {"Code", "BlackHoleSpectrumPlot[0.95, 30.0, \"Resolution\" -> 110, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Overlay four spins from 0.0 to 0.99 to trace the systematic growth of the gravitational red wing:"}},
+      {"Code", "BlackHoleSpectrumPlot[{0.0, 0.5, 0.85, 0.99}, 40.0, \"Resolution\" -> 100, ImageSize -> 380]"},
+      {"Delimiter"},
+      {"Text", {"Compare a nearly face-on disk (", inline["20\[Degree]"], ") against an edge-on Doppler-split disk (", inline["65\[Degree]"], ") side by side:"}},
+      {"Code", "GraphicsRow[{BlackHoleSpectrumPlot[0.9, 20.0, \"Resolution\" -> 100, ImageSize -> 240], BlackHoleSpectrumPlot[0.9, 65.0, \"Resolution\" -> 100, ImageSize -> 240]}, ImageSize -> 520]"},
+      {"Delimiter"},
+      {"Text", {"Customize the line ", inline["\"RestEnergy\""], " for ionized Fe XXV (6.7 keV) and increase disk emissivity steepness:"}},
+      {"Code", "BlackHoleSpectrumPlot[{0.0, 0.95}, 35.0, \"RestEnergy\" -> 6.7, \"EmissivityIndex\" -> 4.0, \"Resolution\" -> 100, ImageSize -> 380]"}
     }],
   "SeeAlso" -> {"BlackHoleSpectrum", "BlackHolePolarizationPlot", "BlackHoleRender"}
 |>];
@@ -677,9 +876,21 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Evolves a spherical cluster of free-falling test particles through Boyer-Lindquist Kerr geodesics, returning a 3D coordinate tensor across proper-time snapshots."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Integrate a tidal disruption sequence and inspect tensor dimensions:"}},
+      {"Text", {"Integrate a bound tidal disruption sequence and inspect tensor dimensions {snapshots, particles, 3}:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "Dimensions[TraceTidalDisruption[1.0, 0.95, 16.0, 1.25, -0.22, 0.09, 0.23, \"Particles\" -> 60, \"Snapshots\" -> 12]]"}
+      {"Code", "seq = TraceTidalDisruption[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 60, \"Snapshots\" -> 12]; Dimensions[seq]"},
+      {"Delimiter"},
+      {"Text", {"Measure tidal stretching over time via the spatial standard deviation of the stellar debris cloud:"}},
+      {"Code", "Norm[StandardDeviation[#]] & /@ seq"},
+      {"Delimiter"},
+      {"Text", {"Compare the final cloud spread between a compact star (", inline["\"StarRadius\" -> 0.4"], ") and a fluffy giant (", inline["\"StarRadius\" -> 1.2"], "):"}},
+      {"Code", "Table[sr -> Norm[StandardDeviation[Last[TraceTidalDisruption[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"StarRadius\" -> sr, \"Particles\" -> 60, \"Snapshots\" -> 12]]]], {sr, {0.4, 1.2}}]"},
+      {"Delimiter"},
+      {"Text", {"Plot the expanding tidal stream radius spread against snapshot index:"}},
+      {"Code", "ListLinePlot[Norm[StandardDeviation[#]] & /@ TraceTidalDisruption[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 60, \"Snapshots\" -> 20], Frame -> True, FrameLabel -> {\"Snapshot\", \"Cloud Spread (M)\"}, ImageSize -> 320]"},
+      {"Delimiter"},
+      {"Text", {"Visualize the final snapshot of the disrupted stellar cloud directly with ", inline[sysLink["ListPointPlot3D"]], ":"}},
+      {"Code", "ListPointPlot3D[Last[seq], Boxed -> False, PlotStyle -> Orange, ImageSize -> 300]"}
     }],
   "SeeAlso" -> {"BlackHoleTidalPlot3D", "TraceKerrOrbit", "BlackHoleOrbitPlot3D"}
 |>];
@@ -697,9 +908,21 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Displays the Kerr event horizon, translucent oblate ergosphere boundary, and the tidally stretched debris cloud."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Visualize a tidally stretched star wrapping past a rotating Kerr black hole:"}},
+      {"Text", {"Visualize a tidally stretched star wrapping in a bound 3D stream around a rotating Kerr black hole:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 16.0, 1.25, -0.22, 0.09, 0.23, \"Particles\" -> 90, \"Snapshots\" -> 36, ImageSize -> 360]"}
+      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 80, \"Snapshots\" -> 28, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Compare an early intact snapshot (", inline["1"], ") against the late tidally stretched stream (", inline["-1"], ") side by side:"}},
+      {"Code", "GraphicsRow[{Labeled[BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 60, \"Snapshots\" -> 24, \"Snapshot\" -> 1, ImageSize -> 240], \"Initial\", Top], Labeled[BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 60, \"Snapshots\" -> 24, \"Snapshot\" -> -1, ImageSize -> 240], \"Disrupted\", Top]}, ImageSize -> 520]"},
+      {"Delimiter"},
+      {"Text", {"Display the full swept tidal debris trajectory by setting ", inline["\"Snapshot\" -> All"], ":"}},
+      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 50, \"Snapshots\" -> 18, \"Snapshot\" -> All, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Simulate a plunging stellar disruption feeding directly toward the ergosphere:"}},
+      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 16.0, 1.25, -0.22, 0.09, 0.23, \"Particles\" -> 70, \"Snapshots\" -> 24, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"View the tidal debris stream from above the spin axis with a black background:"}},
+      {"Code", "BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 70, \"Snapshots\" -> 24, ViewPoint -> {0, 0, 3.5}, Background -> Black, ImageSize -> 340]"}
     }],
   "SeeAlso" -> {"TraceTidalDisruption", "BlackHoleOrbitPlot3D", "TraceKerrOrbit"}
 |>];
@@ -717,9 +940,24 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Returns an Association containing Time, HPlus, HCross, Frequency, ChirpMass, FinalMass, FinalSpin, RingdownFrequency, RingdownDampingTime, and PeakStrain."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Compute GW150914 remnant spin and ringdown frequency:"}},
+      {"Text", {"Compute GW150914 remnant properties and peak strain:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "KeyTake[BinaryBlackHoleWaveform[36.0, 29.0], {\"FinalMass\", \"FinalSpin\", \"RingdownFrequency\"}]"}
+      {"Code", "wf = BinaryBlackHoleWaveform[36.0, 29.0]; KeyTake[wf, {\"ChirpMass\", \"FinalMass\", \"FinalSpin\", \"RingdownFrequency\", \"PeakStrain\"}]"},
+      {"Delimiter"},
+      {"Text", {"Plot the ", inline["\"HPlus\""], " and ", inline["\"HCross\""], " gravitational-wave polarizations over the final 0.15 seconds through merger and ringdown:"}},
+      {"Code", "ListLinePlot[{Transpose[{Take[wf[\"Time\"], -600], Take[wf[\"HPlus\"], -600]}], Transpose[{Take[wf[\"Time\"], -600], Take[wf[\"HCross\"], -600]}]}, PlotLegends -> {\"h+\", \"hx\"}, Frame -> True, FrameLabel -> {\"Time (s)\", \"Strain\"}, ImageSize -> 360]"},
+      {"Delimiter"},
+      {"Text", {"Plot the instantaneous gravitational-wave chirp ", inline["\"Frequency\""], " rising into the quasinormal ringdown plateau:"}},
+      {"Code", "ListLinePlot[Transpose[{wf[\"Time\"], wf[\"Frequency\"]}], Frame -> True, FrameLabel -> {\"Time (s)\", \"Frequency (Hz)\"}, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Compare chirp mass, final mass, spin, and ringdown frequency across four binary mass pairs in a ", inline[sysLink["Dataset"]], ":"}},
+      {"Code", "Dataset[Table[With[{w = BinaryBlackHoleWaveform @@ pair}, <|\"Masses\" -> pair, \"ChirpMass\" -> w[\"ChirpMass\"], \"FinalMass\" -> w[\"FinalMass\"], \"FinalSpin\" -> w[\"FinalSpin\"], \"RingdownHz\" -> w[\"RingdownFrequency\"]|>], {pair, {{36, 29}, {30, 30}, {40, 10}, {12, 10}}}]]"},
+      {"Delimiter"},
+      {"Text", {"Verify inverse-distance ", inline["1 / r"], " strain scaling by halving the luminosity distance to 205 Mpc:"}},
+      {"Code", "BinaryBlackHoleWaveform[36.0, 29.0, \"Distance\" -> 205.0][\"PeakStrain\"] / wf[\"PeakStrain\"]"},
+      {"Delimiter"},
+      {"Text", {"Compare peak ", inline["\"HCross\""], " amplitude for face-on (", inline["0\[Degree]"], ") versus edge-on (", inline["90\[Degree]"], ") inclination:"}},
+      {"Code", "{Max[Abs[BinaryBlackHoleWaveform[36.0, 29.0, \"Inclination\" -> 0.0][\"HCross\"]]], Max[Abs[BinaryBlackHoleWaveform[36.0, 29.0, \"Inclination\" -> 90.0][\"HCross\"]]]}"}
     }],
   "SeeAlso" -> {"BinaryBlackHoleAudio", "BinaryBlackHoleWaveformPlot", "BinaryBlackHoleRender"}
 |>];
@@ -739,7 +977,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Generate a playable audio chirp for a 36 + 29 solar mass merger:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BinaryBlackHoleAudio[36.0, 29.0, \"Duration\" -> 1.0]"}
+      {"Code", "BinaryBlackHoleAudio[36.0, 29.0, \"Duration\" -> 1.0]"},
+      {"Delimiter"},
+      {"Text", {"Synthesize a higher-pitched chirp from a lighter 12 + 10 solar mass binary black hole:"}},
+      {"Code", "BinaryBlackHoleAudio[12.0, 10.0, \"Duration\" -> 1.0]"},
+      {"Delimiter"},
+      {"Text", {"Shift a heavy 80 + 65 solar mass merger upward into an easily audible pitch range using ", inline["\"PitchShift\""], ":"}},
+      {"Code", "BinaryBlackHoleAudio[80.0, 65.0, \"PitchShift\" -> 2.0, \"Duration\" -> 1.0]"},
+      {"Delimiter"},
+      {"Text", {"Synthesize the cross gravitational-wave polarization instead of the default plus mode:"}},
+      {"Code", "BinaryBlackHoleAudio[36.0, 29.0, \"Polarization\" -> \"Cross\", \"Inclination\" -> 20.0, \"Duration\" -> 1.0]"},
+      {"Delimiter"},
+      {"Text", {"Inspect the rising time-frequency chirp track with Wolfram's built-in ", inline[sysLink["Spectrogram"]], ":"}},
+      {"Code", "Spectrogram[BinaryBlackHoleAudio[20.0, 18.0, \"Duration\" -> 1.0], ImageSize -> 360]"}
     }],
   "SeeAlso" -> {"BinaryBlackHoleWaveform", "BinaryBlackHoleWaveformPlot", "sys:Audio"}
 |>];
@@ -759,7 +1009,19 @@ buildSymbolNotebook[<|
   "Examples" -> makeExampleCells[{
       {"Text", {"Plot the gravitational-wave strain and chirp frequency of GW150914:"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BinaryBlackHoleWaveformPlot[36.0, 29.0, ImageSize -> 440]"}
+      {"Code", "BinaryBlackHoleWaveformPlot[36.0, 29.0, ImageSize -> 400]"},
+      {"Delimiter"},
+      {"Text", {"Plot a lighter 12 + 10 solar mass merger reaching higher orbital and ringdown frequencies:"}},
+      {"Code", "BinaryBlackHoleWaveformPlot[12.0, 10.0, ImageSize -> 400]"},
+      {"Delimiter"},
+      {"Text", {"Inspect an asymmetric 40 + 10 solar mass binary merger with lower remnant spin:"}},
+      {"Code", "BinaryBlackHoleWaveformPlot[40.0, 10.0, ImageSize -> 400]"},
+      {"Delimiter"},
+      {"Text", {"Observe a nearly edge-on binary (", inline["85\[Degree]"], "), where the orange ", inline["hx"], " polarization is strongly suppressed:"}},
+      {"Code", "BinaryBlackHoleWaveformPlot[36.0, 29.0, \"Inclination\" -> 85.0, ImageSize -> 400]"},
+      {"Delimiter"},
+      {"Text", {"Focus on the final 0.5 seconds around merger and ringdown with a pure black background:"}},
+      {"Code", "BinaryBlackHoleWaveformPlot[36.0, 29.0, \"Duration\" -> 0.5, Background -> Black, ImageSize -> 400]"}
     }],
   "SeeAlso" -> {"BinaryBlackHoleWaveform", "BinaryBlackHoleAudio", "BinaryBlackHoleRender"}
 |>];
@@ -826,9 +1088,24 @@ buildSymbolNotebook[<|
     makeNoteCell[{"Set \"Type\" -> \"Flamm\" for equatorial spatial slices (with optional charge) or \"Type\" -> \"KerrHorizon\" for Smarr's horizon surface colored by Gaussian curvature."}]
   },
   "Examples" -> makeExampleCells[{
-      {"Text", {"Render Smarr's Kerr horizon showing negative polar curvature at a* = 0.97:"}},
+      {"Text", {"Render Smarr's Kerr horizon showing crimson negative polar Gaussian curvature at ", inline["a* = 0.97"], ":"}},
       {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
-      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> 0.97, ImageSize -> 360]"}
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> 0.97, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Render Schwarzschild's Flamm paraboloid with white horizon, gold photon-sphere, and orange ISCO rings:"}},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"Flamm\", ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Render a charged Reissner-Nordstr\[ODoubleDot]m Flamm paraboloid with ", inline["\"Charge\" -> 0.92"], ", shrinking the throat toward M:"}},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"Flamm\", \"Charge\" -> 0.92, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Render a moderate-spin Kerr horizon (", inline["a* = 0.5"], ") whose Gaussian curvature remains everywhere positive:"}},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> 0.5, ImageSize -> 340]"},
+      {"Delimiter"},
+      {"Text", {"Trace the flattening of Smarr's horizon and onset of negative polar curvature above ", inline[RowBox[{"a*", " ", "=", " ", RowBox[{RowBox[{sysLink["Sqrt"], "[", "3", "]"}], "/", "2"}]}]], " (", inline["0.866"], "):"}},
+      {"Code", "GraphicsRow[Table[Labeled[BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> a, ImageSize -> 160], \"a* = \" <> ToString[a], Top], {a, {0.0, 0.7, 0.87, 0.98}}], ImageSize -> 540]"},
+      {"Delimiter"},
+      {"Text", {"Zoom closer to the event horizon throat of Flamm's paraboloid with ", inline["\"MaxRadius\" -> 8.0"], " and a steeper viewing angle:"}},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"Flamm\", \"MaxRadius\" -> 8.0, ViewPoint -> {2.5, -2.0, 2.2}, ImageSize -> 340]"}
     }],
   "SeeAlso" -> {"BlackHoleProperties", "BlackHoleOrbitPlot3D", "BlackHoleRender"}
 |>];
