@@ -5,7 +5,7 @@ PacletObject[
     "Creator" -> "Arnoud Buzing",
     "License" -> "MIT",
     "PublisherID" -> "ArnoudBuzing",
-    "Version" -> "1.5.2",
+    "Version" -> "1.5.3",
     "WolframVersion" -> "14.3+",
     "PrimaryContext" -> "ArnoudBuzing`EventHorizonLink`",
     "Extensions" -> {

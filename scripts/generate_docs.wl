@@ -11,17 +11,24 @@ pacletShort = "EventHorizonLink";
 docRoot = FileNameJoin[{Directory[], "EventHorizonLink", "Documentation", "English"}];
 refDir = FileNameJoin[{docRoot, "ReferencePages", "Symbols"}];
 guideDir = FileNameJoin[{docRoot, "Guides"}];
+tutorialDir = FileNameJoin[{docRoot, "Tutorials"}];
 
 If[!DirectoryQ[refDir], CreateDirectory[refDir]];
 If[!DirectoryQ[guideDir], CreateDirectory[guideDir]];
+If[!DirectoryQ[tutorialDir], CreateDirectory[tutorialDir]];
 
 idCounter = 100000;
 nextID[] := (idCounter += 17; idCounter);
+
+tutorialSlug = "IntroductionToBlackHolePhysics";
+tutorialTitle = "Introduction to Black Hole Physics";
+tutorialURI = pacletName <> "/tutorial/" <> tutorialSlug;
 
 (* Helper constructors for canonical InlineFormula & Links *)
 sysLink[sym_String] := ButtonBox[sym, BaseStyle -> "Link"];
 pacLink[sym_String] := ButtonBox[sym, BaseStyle -> "Link", ButtonData -> "paclet:" <> pacletName <> "/ref/" <> sym];
 guideLink[label_String] := ButtonBox[label, BaseStyle -> "Link", ButtonData -> "paclet:" <> pacletName <> "/guide/" <> pacletShort];
+tutorialLink[label_String] := ButtonBox[label, BaseStyle -> "Link", ButtonData -> "paclet:" <> tutorialURI];
 ti[var_String] := StyleBox[var, "TI"];
 inline[boxes_] := Cell[BoxData[boxes], "InlineFormula"];
 
@@ -208,6 +215,16 @@ buildSymbolNotebook[spec_Association] := Module[
     ]
   ];
 
+  tutorialsSection = Cell[
+    CellGroupData[
+      {
+        Cell["Tech Notes", "TechNotesSection", CellID -> nextID[]],
+        Cell[TextData[tutorialLink[tutorialTitle]], "Tutorials", CellID -> nextID[]]
+      },
+      Open
+    ]
+  ];
+
   guidesSection = Cell[
     CellGroupData[
       {
@@ -224,6 +241,7 @@ buildSymbolNotebook[spec_Association] := Module[
       usageSection,
       examplesSection,
       seeAlsoSection,
+      tutorialsSection,
       guidesSection
     },
     Saveable -> True,
@@ -1330,6 +1348,15 @@ guideNB = Notebook[
               },
               Open
             ]
+          ],
+          Cell[
+            CellGroupData[
+              {
+                Cell["Tech Notes", "GuideTutorialsSection", CellID -> nextID[]],
+                Cell[TextData[tutorialLink[tutorialTitle]], "GuideTutorial", CellID -> nextID[]]
+              },
+              Open
+            ]
           ]
         },
         Open
@@ -1351,4 +1378,471 @@ guideNB = Notebook[
 
 Export[FileNameJoin[{guideDir, pacletShort <> ".nb"}], guideNB];
 Print["Generated guide page: ", pacletShort, ".nb"];
+
+(* Tutorial page: Tutorials/IntroductionToBlackHolePhysics.nb *)
+makeTextCell[parts_] := Cell[TextData[asParts[parts]], "Text", CellID -> nextID[]];
+
+makeDefBox[rows_List, caption_String] := Sequence[
+  Cell[
+    BoxData[
+      GridBox[
+        Map[
+          Function[{row},
+            {row[[1]], Cell[TextData[asParts[row[[2]]]], "TableText"]}
+          ],
+          rows
+        ]
+      ]
+    ],
+    "DefinitionBox",
+    GridBoxOptions -> {
+      GridBoxDividers -> {
+        "Columns" -> {{False}},
+        "ColumnsIndexed" -> {},
+        "Rows" -> {{False}},
+        "RowsIndexed" -> {}
+      }
+    },
+    CellID -> nextID[]
+  ],
+  Cell[caption, "Caption", CellID -> nextID[]]
+];
+
+tutLbl = 0;
+makeTutExample[captionParts_, code_String] := (
+  tutLbl++;
+  Cell[
+    CellGroupData[
+      {
+        Cell[TextData[asParts[captionParts]], "MathCaption", CellID -> nextID[]],
+        evalExamplePair[code, tutLbl]
+      },
+      Open
+    ]
+  ]
+);
+
+tutorialNB = Notebook[
+  {
+    Cell[
+      CellGroupData[
+        {
+          Cell[tutorialTitle, "Title", CellID -> nextID[]],
+          makeTextCell[{
+            "In general relativity, a black hole is a region of spacetime where gravity bends causal light cones so strongly that nothing\[LongDash]not even light\[LongDash]can escape across its event horizon. Despite the richness of curved spacetime, stationary electrovacuum black holes are completely described by just three numbers under the no-hair theorem: total mass ",
+            inline[ti["m"]],
+            ", dimensionless spin ",
+            inline[RowBox[{"a*", " ", "=", " ", RowBox[{ti["J"], "/", SuperscriptBox[ti["m"], "2"]}]}]],
+            ", and dimensionless electric charge ",
+            inline[RowBox[{"q*", " ", "=", " ", RowBox[{ti["Q"], "/", ti["m"]}]}]],
+            ". Most calculations in this tutorial use natural geometric units (",
+            inline[RowBox[{"G", " ", "=", " ", RowBox[{"c", " ", "=", " ", "1"}]}]],
+            "), where mass, length, and time all scale with gravitational radius ",
+            inline[ti["M"]],
+            ". The ",
+            inline[pacLink["BlackHolePreset"]],
+            " database translates those dimensionless solutions directly into physical ",
+            inline[sysLink["Quantity"]],
+            " values for real astrophysical objects."
+          }],
+          makeTutExample[
+            {"Load the ", inline[guideLink["EventHorizonLink"]], " paclet and confirm that the numerical simulation engine is active:"},
+            "Needs[\"ArnoudBuzing`EventHorizonLink`\"]; EventHorizonLibraryVersion[]"
+          ],
+
+          (* Section 1: Spacetime Geometry and Characteristic Radii *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Spacetime Geometry and Characteristic Radii", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "A non-rotating Schwarzschild black hole (",
+                  inline["a* = 0"],
+                  ") has its spherical event horizon at ",
+                  inline["r = 2M"],
+                  ". Light can orbit unstably on circles at the photon sphere (",
+                  inline["r = 3M"],
+                  "), while matter cannot sustain stable circular orbits inside the innermost stable circular orbit (ISCO) at ",
+                  inline["r = 6M"],
+                  ". Adding rotation produces the axisymmetric Kerr geometry: the outer horizon contracts to ",
+                  inline[RowBox[{SubscriptBox[ti["r"], "+"], " ", "=", " ", RowBox[{ti["m"], " ", "+", " ", RowBox[{sysLink["Sqrt"], "[", RowBox[{SuperscriptBox[ti["m"], "2"], " ", "-", " ", SuperscriptBox[ti["a"], "2"]}], "]"}]}]}]],
+                  " (approaching ",
+                  inline["M"],
+                  " at extremal spin), and spacetime frame dragging creates an oblate ergosphere inside which no observer can remain stationary relative to infinity. Co-rotating accretion disks can orbit far deeper inside the gravitational well, whereas counter-rotating disks are pushed outward."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["BlackHoleProperties"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", ti["q"]}], "]"}],
+                      "return Schwarzschild, Kerr, or Kerr-Newman characteristic radii"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleEmbeddingPlot3D"], "[", RowBox[{"\"Type\"", " ", "->", " ", "\"Flamm\""}], "]"}],
+                      "render a 3D curved spatial slice (Flamm paraboloid) or Smarr Kerr horizon embedding"
+                    }
+                  },
+                  "Spacetime characteristic scales and isometric curvature embeddings."
+                ],
+                makeTutExample[
+                  {"Compare characteristic horizons, photon orbits, ISCO radii, and critical capture impact parameters across Schwarzschild, high-spin Kerr, and charged Kerr-Newman black holes:"},
+                  "Dataset[Table[With[{p = BlackHoleProperties[1.0, First[cfg], Last[cfg]]}, <|\"Config (a*, q*)\" -> cfg, \"r+\" -> p[\"OuterHorizon\"], \"Ergosphere\" -> p[\"EquatorialErgosphere\"], \"ProgradeISCO\" -> p[\"ProgradeISCO\"], \"RetrogradeISCO\" -> p[\"RetrogradeISCO\"]|>], {cfg, {{0.0, 0.0}, {0.98, 0.0}, {-0.95, 0.0}, {0.4, 0.85}}}]]"
+                ],
+                makeTutExample[
+                  {"Plot how frame dragging shifts the prograde ISCO and photon orbit continuously as spin ", inline["a*"], " varies from retrograde (", inline["-0.99"], ") to maximally prograde (", inline["0.99"], "):"},
+                  "Plot[{BlackHoleProperties[1.0, a][\"OuterHorizon\"], BlackHoleProperties[1.0, a][\"ProgradePhotonOrbit\"], BlackHoleProperties[1.0, a][\"ProgradeISCO\"]}, {a, -0.99, 0.99}, PlotLegends -> {\"OuterHorizon\", \"PhotonOrbit\", \"ISCO\"}, Frame -> True, FrameLabel -> {\"Dimensionless Spin a*\", \"Radius (M)\"}, ImageSize -> 360]"
+                ],
+                makeTutExample[
+                  {"Visualize spatial curvature around a Schwarzschild horizon with Flamm's paraboloid alongside Smarr's isometric Kerr horizon embedding (crimson regions mark negative polar Gaussian curvature above ", inline["a* > 0.866"], "):"},
+                  "GraphicsRow[{Labeled[BlackHoleEmbeddingPlot3D[\"Type\" -> \"Flamm\", ImageSize -> 240], \"Schwarzschild Flamm Slice\", Top], Labeled[BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> 0.97, ImageSize -> 240], \"Smarr Kerr Horizon (a* = 0.97)\", Top]}, ImageSize -> 520]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 2: Gravitational Lensing and the Black Hole Shadow *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Gravitational Lensing and the Black Hole Shadow", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "In general relativity, photons travel along null geodesics of curved spacetime rather than Euclidean straight lines. In Schwarzschild spacetime, an incoming ray with impact parameter ",
+                  inline[ti["b"]],
+                  " smaller than the critical capture threshold ",
+                  inline[RowBox[{SubscriptBox[ti["b"], "c"], " ", "=", " ", RowBox[{"3", " ", RowBox[{sysLink["Sqrt"], "[", "3", "]"}], " ", ti["m"]}]}]],
+                  " (",
+                  inline["\[TildeTilde] 5.196 M"],
+                  ") spirals inevitably across the event horizon. Rays grazing just outside ",
+                  inline[SubscriptBox[ti["b"], "c"]],
+                  " wind multiple times around the unstable photon sphere before escaping, casting a dark circular shadow of apparent radius ",
+                  inline[SubscriptBox[ti["b"], "c"]],
+                  " on an observer's sky. When the black hole spins, frame dragging shifts the photon capture boundary sideways and flattens its prograde side into Bardeen's characteristic D-shaped shadow."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["TraceNullGeodesic"], "[", RowBox[{ti["m"], ",", " ", ti["b"]}], "]"}],
+                      {"integrate an equatorial null geodesic returning ", inline[RowBox[{"{", RowBox[{ti["x"], ",", " ", ti["y"]}], "}"}]], " points"}
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleGeodesicPlot"], "[", ti["m"], "]"}],
+                      "plot a bundle of captured (orange) and deflected (cyan) light rays"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleShadowCurve"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", ti["inc"]}], "]"}],
+                      "compute Bardeen's exact analytical Kerr or Kerr-Newman shadow contour"
+                    }
+                  },
+                  "Null geodesic integration and analytical shadow boundaries."
+                ],
+                makeTutExample[
+                  {"Visualize how parallel incoming light rays bend around the dashed 3M photon sphere and either escape or plunge across the 2M horizon:"},
+                  "BlackHoleGeodesicPlot[1.0, ImageSize -> 380]"
+                ],
+                makeTutExample[
+                  {"Test Einstein's weak-field gravitational deflection law ", inline[RowBox[{"\[Delta]\[Phi]", " ", "\[TildeTilde]", " ", RowBox[{"4", " ", ti["M"], "/", ti["b"]}]}]], " using a geodesic traced at impact parameter ", inline["b = 15M"], ":"},
+                  "With[{pts = TraceNullGeodesic[1.0, 15.0, \"StartX\" -> 60.0, \"MaxSteps\" -> 4000]}, With[{d = Last[pts] - pts[[-2]]}, <|\"MeasuredRadians\" -> -ArcTan[d[[1]], d[[2]]], \"Einstein4MOverB\" -> 4.0/15.0|>]]"
+                ],
+                makeTutExample[
+                  {"Compare Bardeen's exact equatorial shadow curve from non-rotating Schwarzschild (", inline["a* = 0"], ") to near-extremal Kerr (", inline["a* = 0.99"], "):"},
+                  "ListLinePlot[Table[BlackHoleShadowCurve[1.0, a, 0.0], {a, {0.0, 0.7, 0.99}}], PlotLegends -> {\"a* = 0.0\", \"a* = 0.7\", \"a* = 0.99\"}, AspectRatio -> Automatic, Frame -> True, FrameLabel -> {\"\[Alpha] / M\", \"\[Beta] / M\"}, ImageSize -> 340]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 3: Relativistic Orbits and Frame Dragging *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Relativistic Orbits and Frame Dragging", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "Unlike Newtonian ",
+                  inline["1/r"],
+                  " gravity, where bound two-body orbits form closed ellipses, massive test particles in general relativity feel an extra attractive centrifugal barrier term proportional to ",
+                  inline[RowBox[{"-", RowBox[{"3", " ", ti["M"], " ", SuperscriptBox[ti["h"], "2"], "/", SuperscriptBox[ti["r"], "4"]}]}]],
+                  ". Eccentric orbits fail to close and precess forward at every periapsis passage\[LongDash]producing rosette orbits and extreme zoom-whirl trajectories that wind rapidly near the barrier before flying outward again. Around a spinning Kerr black hole, any orbit inclined out of the equatorial plane also experiences Lense-Thirring gravitomagnetic precession as spacetime itself drags the orbital plane around the spin axis."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["TraceMassiveOrbit"], "[", RowBox[{ti["m"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+                      "integrate an equatorial Schwarzschild timelike orbit"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleOrbitPlot"], "[", RowBox[{ti["m"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+                      "plot a precessing, zoom-whirl, or plunging 2D orbit"
+                    },
+                    {
+                      RowBox[{pacLink["TraceKerrOrbit"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+                      "integrate a 3D inclined Boyer-Lindquist Kerr geodesic"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleOrbitPlot3D"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", SubscriptBox[ti["r"], "0"], ",", " ", SubscriptBox[ti["\[Theta]"], "0"], ",", " ", SubscriptBox[ti["v"], "r"], ",", " ", SubscriptBox[ti["v"], "\[Theta]"], ",", " ", SubscriptBox[ti["v"], "\[Phi]"]}], "]"}],
+                      "render a 3D Kerr orbit with event horizon and oblate ergosphere"
+                    }
+                  },
+                  "Timelike relativistic orbits in Schwarzschild and Kerr spacetimes."
+                ],
+                makeTutExample[
+                  {"Compare classic general-relativistic perihelion precession against a multi-whirl zoom-whirl orbit in Schwarzschild spacetime:"},
+                  "GraphicsRow[{Labeled[BlackHoleOrbitPlot[1.0, 14.0, 0.0, 0.295, \"MaxSteps\" -> 2600, ImageSize -> 240], \"Perihelion Precession\", Top], Labeled[BlackHoleOrbitPlot[1.0, 18.0, 0.0, 0.2335, \"MaxSteps\" -> 2600, ImageSize -> 240], \"Zoom-Whirl Orbit\", Top]}, ImageSize -> 520]"
+                ],
+                makeTutExample[
+                  {"Render a 3D inclined orbit exhibiting Lense-Thirring nodal precession around a spinning (", inline["a* = 0.95"], ") Kerr black hole and its translucent oblate ergosphere:"},
+                  "BlackHoleOrbitPlot3D[1.0, 0.95, 11.0, 0.95, 0.0, 0.14, 0.28, \"MaxSteps\" -> 1500, ImageSize -> 340]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 4: Accretion Disks, Doppler Beaming, and Raytracing *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Accretion Disks, Doppler Beaming, and Raytracing", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "Real astrophysical black holes often glow brilliantly because magnetized plasma spirals inward through an accretion disk, heating by viscous friction up to the ISCO. Backward relativistic raytracing from an observer's image plane reveals two dramatic relativistic effects simultaneously. First, strong gravitational lensing bends light emitted from behind the black hole up over the north pole and down under the south pole, wrapping the rear accretion disk into an apparent halo above and below the shadow. Second, relativistic Doppler beaming (",
+                  inline[RowBox[{SuperscriptBox[ti["g"], "4"], " ", "intensity scaling"}]],
+                  ") makes the approaching half of the swirling disk far brighter and bluer than the receding half, while frame dragging along twisted magnetic field lines can launch collimated polar jets along the spin axis."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["BlackHoleRender"], "[", RowBox[{ti["opt"], " ", "->", " ", ti["val"], ",", " ", "\[Ellipsis]"}], "]"}],
+                      "raytrace Schwarzschild, Kerr, or Kerr-Newman black holes with accretion disks, jets, thick tori, and diagnostic maps"
+                    }
+                  },
+                  "General-relativistic raytracing engine."
+                ],
+                makeTutExample[
+                  {"Compare a non-spinning Schwarzschild disk, a fast-spinning (", inline["a* = 0.98"], ") Kerr disk with strong Doppler beaming, and an active galactic nucleus configuration with relativistic polar jets:"},
+                  "GraphicsRow[{Labeled[BlackHoleRender[ImageSize -> {200, 112}, \"Spin\" -> 0.0], \"Schwarzschild (a* = 0)\", Top], Labeled[BlackHoleRender[ImageSize -> {200, 112}, \"Spin\" -> 0.98, \"Inclination\" -> 12.0], \"Kerr (a* = 0.98)\", Top], Labeled[BlackHoleRender[ImageSize -> {200, 112}, \"Spin\" -> 0.95, \"Jets\" -> 1.8, \"Inclination\" -> 18.0], \"Polar Jets\", Top]}, ImageSize -> 540]"
+                ],
+                makeTutExample[
+                  {"Switch ", inline["\"RenderMode\""], " to inspect the false-color gravitational+Doppler ", inline["\"Redshift\""], " shift map and discrete photon ", inline["\"WindingNumber\""], " bands (showing the n = 1 and n = 2 photon rings):"},
+                  "GraphicsRow[{Labeled[BlackHoleRender[ImageSize -> {220, 124}, \"Spin\" -> 0.92, \"RenderMode\" -> \"Redshift\"], \"Redshift Factor g\", Top], Labeled[BlackHoleRender[ImageSize -> {220, 124}, \"Spin\" -> 0.92, \"RenderMode\" -> \"WindingNumber\"], \"Photon Winding Number\", Top]}, ImageSize -> 500]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 5: Observational Probes: Polarization and X-Ray Spectroscopy *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Observational Probes: Polarization and X-Ray Spectroscopy", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "Astronomers probe event-horizon physics using two complementary signatures. At millimeter wavelengths, Very Long Baseline Interferometry (such as the Event Horizon Telescope) maps linearly polarized synchrotron emission from hot electrons spiraling around magnetic fields; parallel-transporting those polarization ticks through curved Kerr spacetime via the conserved Walker-Penrose constant produces characteristic azimuthal swirl patterns governed by magnetic field geometry and spin. In X-ray astronomy, fluorescent 6.4 keV Fe K",
+                  "\[Alpha]",
+                  " emission from the inner accretion disk is broadened asymmetrically by Doppler shifts and gravitational redshift, creating a skewed red wing whose low-energy cutoff directly measures how close the ISCO sits to the horizon\[LongDash]and therefore measures black hole spin."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["BlackHolePolarizationPlot"], "[", RowBox[{ti["opts"], " ", "\[Ellipsis]"}], "]"}],
+                      "render EHT-style polarized synchrotron intensity and EVPA swirl maps via Walker-Penrose transport"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleSpectrum"], "[", RowBox[{ti["a"], ",", " ", ti["inc"]}], "]"}],
+                      "compute relativistically broadened 6.4 keV Fe K-alpha line flux vs energy"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleSpectrumPlot"], "[", RowBox[{RowBox[{"{", RowBox[{SubscriptBox[ti["a"], "1"], ",", " ", "\[Ellipsis]"}], "}"}], ",", " ", ti["inc"]}], "]"}],
+                      "plot and overlay broadened X-ray emission line profiles across spins"
+                    }
+                  },
+                  "Horizon-scale polarimetry and relativistic X-ray spectroscopy."
+                ],
+                makeTutExample[
+                  {"Simulate an EHT-style linear polarization swirl map for a helical magnetic field around a spinning black hole:"},
+                  "BlackHolePolarizationPlot[\"Spin\" -> 0.90, \"MagneticField\" -> \"Helical\", \"Resolution\" -> {120, 120}, ImageSize -> 320]"
+                ],
+                makeTutExample[
+                  {"Overlay broadened 6.4 keV Fe K-alpha profiles across spins ", inline["{0.0, 0.7, 0.98}"], " to see how higher spin extends the redshifted low-energy tail:"},
+                  "BlackHoleSpectrumPlot[{0.0, 0.7, 0.98}, 35.0, \"Resolution\" -> 110, ImageSize -> 380]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 6: Tidal Disruption, Binary Mergers, and Gravitational Waves *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Tidal Disruption, Binary Mergers, and Gravitational Waves", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "Strong gravity acts violently on extended stars and binary black hole pairs. When a star ventures inside a supermassive black hole's tidal radius, differential gravity across its diameter exceeds stellar self-gravity, stretching the star into a luminous 3D debris stream in a tidal disruption event (TDE). On cosmological scales, orbiting binary black holes distort background light into twin primary shadows with secondary eyebrow-shaped lensing arcs while radiating orbital energy as gravitational waves. As separation shrinks, both wave amplitude and frequency chirp upward until the horizons coalesce and ring down at the damped quasinormal-mode frequency of the final Kerr remnant."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["TraceTidalDisruption"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", "\[Ellipsis]"}], "]"}],
+                      "evolve a 3D cloud of stellar test particles undergoing Kerr tidal disruption"
+                    },
+                    {
+                      RowBox[{pacLink["BlackHoleTidalPlot3D"], "[", RowBox[{ti["m"], ",", " ", ti["a"], ",", " ", "\[Ellipsis]"}], "]"}],
+                      "visualize the 3D disrupted stellar stream around a spinning black hole"
+                    },
+                    {
+                      RowBox[{pacLink["BinaryBlackHoleRender"], "[", RowBox[{ti["opts"], " ", "\[Ellipsis]"}], "]"}],
+                      "raytrace an orbiting binary black hole system with circumbinary disk"
+                    },
+                    {
+                      RowBox[{pacLink["BinaryBlackHoleWaveform"], "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+                      "compute inspiral-merger-ringdown strain ", inline["h+"], ", ", inline["hx"], ", chirp frequency, and remnant properties"
+                    },
+                    {
+                      RowBox[{pacLink["BinaryBlackHoleWaveformPlot"], "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+                      "plot gravitational-wave strain and instantaneous chirp frequency"
+                    },
+                    {
+                      RowBox[{pacLink["BinaryBlackHoleAudio"], "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+                      {"synthesize a playable ", inline[sysLink["Audio"]], " chirp from a binary black hole merger"}
+                    }
+                  },
+                  "Tidal disruption events, binary black hole optics, and gravitational waves."
+                ],
+                makeTutExample[
+                  {"Visualize a 3D stellar cluster being tidally stretched past a rapidly spinning Kerr black hole:"},
+                  "BlackHoleTidalPlot3D[1.0, 0.95, 11.0, 1.0, -0.03, 0.13, 0.30, \"Particles\" -> 70, \"Snapshots\" -> 24, ImageSize -> 340]"
+                ],
+                makeTutExample[
+                  {"Render an orbiting binary black hole system surrounded by a circumbinary accretion disk:"},
+                  "BinaryBlackHoleRender[ImageSize -> {300, 168}, \"Separation\" -> 4.6]"
+                ],
+                makeTutExample[
+                  {"Plot the gravitational-wave strain polarizations and rising chirp frequency for the landmark GW150914 (36 + 29 solar mass) merger:"},
+                  "BinaryBlackHoleWaveformPlot[36.0, 29.0, ImageSize -> 400]"
+                ],
+                makeTutExample[
+                  {"Synthesize the corresponding audible gravitational-wave chirp signal:"},
+                  "BinaryBlackHoleAudio[36.0, 29.0, \"Duration\" -> 1.0]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          (* Section 7: Astrophysical Black Holes and Traversable Wormholes *)
+          Cell[
+            CellGroupData[
+              {
+                Cell["Astrophysical Black Holes and Traversable Wormholes", "Section", CellID -> nextID[]],
+                makeTextCell[{
+                  "Connecting geometric-unit simulations to real astronomical targets simply requires scaling by ",
+                  inline[RowBox[{SubscriptBox[ti["r"], "g"], " ", "=", " ", RowBox[{ti["G"], " ", ti["M"], "/", SuperscriptBox[ti["c"], "2"]}]}]],
+                  ". Across the universe, black holes span more than nine orders of magnitude in mass\[LongDash]from stellar-mass X-ray binaries like Cygnus X-1 (",
+                  inline["21 M\[CircleDot]"],
+                  ") to the Milky Way's Sagittarius A* (",
+                  inline["4.15 \[Times] 10^6 M\[CircleDot]"],
+                  ") and M87* (",
+                  inline["6.5 \[Times] 10^9 M\[CircleDot]"],
+                  "). For comparison with horizon-bounded black holes, Einstein's equations also permit theoretical horizonless topological bridges such as Ellis / Morris-Thorne traversable wormholes, where null geodesics pass cleanly through a smooth throat linking two distant regions of spacetime."
+                }],
+                makeDefBox[
+                  {
+                    {
+                      RowBox[{pacLink["BlackHolePreset"], "[", ti["name"], "]"}],
+                      {"retrieve ", inline[sysLink["Quantity"]], "-tagged observables and render presets for named black holes"}
+                    },
+                    {
+                      RowBox[{pacLink["WormholeRender"], "[", RowBox[{ti["opts"], " ", "\[Ellipsis]"}], "]"}],
+                      "raytrace a traversable Morris-Thorne wormhole linking two skies"
+                    }
+                  },
+                  "Astrophysical preset catalog and traversable wormhole raytracing."
+                ],
+                makeTutExample[
+                  {"Build a physical summary table across all built-in black hole presets with real ", inline[sysLink["Quantity"]], " units:"},
+                  "Dataset[Table[With[{p = BlackHolePreset[name]}, <|\"Name\" -> name, \"Mass\" -> p[\"Mass\"], \"Spin\" -> p[\"Spin\"], \"Shadow\" -> p[\"ShadowAngularDiameter\"], \"ISCOPeriod\" -> p[\"ISCOOrbitalPeriod\"]|>], {name, BlackHolePreset[]}]]"
+                ],
+                makeTutExample[
+                  {"Render three iconic presets side by side using their recommended spin, inclination, and jet parameters:"},
+                  "GraphicsRow[Labeled[BlackHoleRender[ImageSize -> {200, 112}, Sequence @@ BlackHolePreset[#, \"RenderOptions\"]], #, Top] & /@ {\"M87*\", \"SagittariusA*\", \"Gargantua\"}, ImageSize -> 540]"
+                ],
+                makeTutExample[
+                  {"Contrast black hole event horizons with a traversable Morris-Thorne wormhole flythrough from Universe A (", inline["l = 6"], "), through the throat (", inline["l = 0"], "), and into Universe B (", inline["l = -6"], "):"},
+                  "GraphicsRow[Table[Labeled[WormholeRender[ImageSize -> {200, 112}, \"CameraPosition\" -> l], \"l = \" <> ToString[l], Top], {l, {6.0, 0.0, -6.0}}], ImageSize -> 540]"
+                ]
+              },
+              Open
+            ]
+          ],
+
+          Cell[
+            CellGroupData[
+              {
+                Cell["Related Guides", "TutorialMoreAboutSection", CellID -> nextID[]],
+                Cell[TextData[guideLink["EventHorizonLink Black Hole Simulation"]], "TutorialMoreAbout", CellID -> nextID[]]
+              },
+              Open
+            ]
+          ]
+        },
+        Open
+      ]
+    ],
+    Cell[
+      CellGroupData[
+        {
+          Cell["Metadata", "MetadataSection", CellID -> nextID[]],
+          Cell[
+            TextData[{
+              "New in: ",
+              Cell["1.5.3", "HistoryData", CellTags -> "New"],
+              " | Modified in: ",
+              Cell[" ", "HistoryData", CellTags -> "Modified"],
+              " | Obsolete in: ",
+              Cell[" ", "HistoryData", CellTags -> "Obsolete"]
+            }],
+            "History",
+            CellID -> nextID[]
+          ],
+          Cell[
+            CellGroupData[
+              {
+                Cell["Categorization", "CategorizationSection", CellID -> nextID[]],
+                Cell["Tech Note", "Categorization", CellLabel -> "Entity Type", CellID -> nextID[]],
+                Cell[pacletName, "Categorization", CellLabel -> "Paclet Name", CellID -> nextID[]],
+                Cell[contextName, "Categorization", CellLabel -> "Context", CellID -> nextID[]],
+                Cell[tutorialURI, "Categorization", CellLabel -> "URI", CellID -> nextID[]]
+              },
+              Closed
+            ]
+          ],
+          Cell[
+            CellGroupData[
+              {
+                Cell["Keywords", "KeywordsSection", CellID -> nextID[]],
+                Cell["black hole physics, general relativity, Schwarzschild metric, Kerr metric, gravitational lensing, accretion disk, gravitational waves, EventHorizonLink", "Keywords", CellID -> nextID[]]
+              },
+              Closed
+            ]
+          ]
+        },
+        Open
+      ]
+    ]
+  },
+  Saveable -> True,
+  StyleDefinitions -> FrontEnd`FileName[{"Wolfram"}, "TechNotePageStylesExt.nb", CharacterEncoding -> "UTF-8"],
+  TaggingRules -> <|
+    "Paclet" -> pacletName,
+    "Metadata" -> <|
+      "context" -> contextName,
+      "uri" -> tutorialURI,
+      "type" -> "Tutorial",
+      "title" -> tutorialTitle,
+      "paclet" -> pacletName
+    |>
+  |>
+];
+
+Export[FileNameJoin[{tutorialDir, tutorialSlug <> ".nb"}], tutorialNB];
+Print["Generated tutorial page: ", tutorialSlug, ".nb"];
 Print["Documentation generation complete."];
