@@ -5,6 +5,7 @@ mod kerr;
 mod library_link;
 pub mod physics;
 mod polarization;
+mod waveform;
 mod wormhole;
 
 use binary::{render_binary_black_hole_image, BinaryRenderParams};
@@ -22,6 +23,7 @@ use polarization::{
     compute_kerr_line_profile, render_kerr_polarization_stokes, MagneticFieldMode,
     PolarizationRenderParams,
 };
+use waveform::compute_binary_waveform;
 use wormhole::{render_wormhole_image, WormholeRenderParams};
 
 #[no_mangle]
@@ -46,7 +48,7 @@ pub unsafe extern "C" fn eh_library_version(
     _args: *const MArgument,
     res: MArgument,
 ) -> errcode_t {
-    res.set_integer(140); // v1.4.0 -> 140
+    res.set_integer(150); // v1.5.0 -> 150
     LIBRARY_NO_ERROR
 }
 
@@ -1423,6 +1425,86 @@ pub unsafe extern "C" fn eh_trace_tidal_disruption(
     let dims = [ns as mint, np as mint, 3];
 
     match create_real_tensor(lib_data, &dims, &out) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Computes an inspiral-merger-ringdown gravitational-wave strain time series.
+/// Signature: `{Real, Real, Real, Real, Real, Real} -> {Real, 2}`
+/// Args: `(m1Msun, m2Msun, distanceMpc, inclinationDeg, durationSec, sampleRate)`
+/// Returns `N x 4` tensor of `{t, hPlus, hCross, freqHz}`.
+#[no_mangle]
+pub unsafe extern "C" fn eh_binary_waveform(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 6 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let m1 = (*args.add(0)).get_real();
+    let m2 = (*args.add(1)).get_real();
+    let dist_mpc = (*args.add(2)).get_real();
+    let inc_deg = (*args.add(3)).get_real();
+    let duration_sec = (*args.add(4)).get_real();
+    let sample_rate = (*args.add(5)).get_real();
+
+    let wf = match compute_binary_waveform(m1, m2, dist_mpc, inc_deg, duration_sec, sample_rate) {
+        Ok(v) => v,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+    let n_pts = (wf.samples.len() / 4) as mint;
+    let dims = [n_pts, 4];
+
+    match create_real_tensor(lib_data, &dims, &wf.samples) {
+        Ok(tensor) => {
+            res.set_mtensor(tensor);
+            LIBRARY_NO_ERROR
+        }
+        Err(err) => err,
+    }
+}
+
+/// Returns remnant & peak metadata for a binary black hole waveform.
+/// Signature: `{Real, Real, Real, Real, Real, Real} -> {Real, 1}`
+/// Returns `{chirpMass, finalMass, finalSpin, qnmFreqHz, qnmTauSec, peakStrain}`.
+#[no_mangle]
+pub unsafe extern "C" fn eh_binary_waveform_meta(
+    lib_data: WolframLibraryData,
+    argc: mint,
+    args: *const MArgument,
+    res: MArgument,
+) -> errcode_t {
+    if argc != 6 {
+        return LIBRARY_FUNCTION_ERROR;
+    }
+    let m1 = (*args.add(0)).get_real();
+    let m2 = (*args.add(1)).get_real();
+    let dist_mpc = (*args.add(2)).get_real();
+    let inc_deg = (*args.add(3)).get_real();
+    let duration_sec = (*args.add(4)).get_real();
+    let sample_rate = (*args.add(5)).get_real();
+
+    let wf = match compute_binary_waveform(m1, m2, dist_mpc, inc_deg, duration_sec, sample_rate) {
+        Ok(v) => v,
+        Err(_) => return LIBRARY_NUMERICAL_ERROR,
+    };
+    let data = [
+        wf.chirp_mass,
+        wf.final_mass,
+        wf.final_spin,
+        wf.qnm_freq_hz,
+        wf.qnm_tau_sec,
+        wf.peak_strain,
+    ];
+    let dims = [data.len() as mint];
+
+    match create_real_tensor(lib_data, &dims, &data) {
         Ok(tensor) => {
             res.set_mtensor(tensor);
             LIBRARY_NO_ERROR

@@ -910,4 +910,106 @@ renderSequence["kerr_3d_tidal_disruption", Function[{k, n},
   ]
 ]];
 
+(* 31. GW150914 Gravitational-Wave Chirp + Binary Coalescence (with Audio!) *)
+gw150914WF := gw150914WF = BinaryBlackHoleWaveform[36.0, 29.0, "Duration" -> 3.0, "SampleRate" -> 4096];
+gw150914Aud := gw150914Aud = BinaryBlackHoleAudio[36.0, 29.0, "Duration" -> 3.0, "SampleRate" -> 4096];
+renderSequence["gw150914_chirp_merger", Function[{k, n},
+  Module[{dir, tNow, prog, sep, orbPhase, halfW = imgW / 2, leftImg, tPts, hpPts, traceIdx, rightGfx},
+    If[k == 1,
+      dir = FileNameJoin[{framesRoot, "gw150914_chirp_merger"}];
+      Export[FileNameJoin[{dir, "chirp.wav"}], gw150914Aud]
+    ];
+    tNow = 3.0 * (k - 1) / Max[1, n - 1];
+    prog = Clip[tNow / 2.52, {0.0, 1.0}];
+    sep = 1.65 + 5.2 * (1.0 - prog)^1.25;
+    orbPhase = 14.0 * prog^1.65 + 4.0 * Max[0.0, tNow - 2.52];
+    leftImg = BinaryBlackHoleRender[
+      ImageSize -> {halfW, imgH},
+      "Mass1" -> 1.1, "Mass2" -> 0.9,
+      "Separation" -> sep,
+      "OrbitalPhase" -> orbPhase,
+      "Inclination" -> 18.0,
+      "CameraDistance" -> 19.0,
+      "AccretionDisk" -> True
+    ];
+    traceIdx = Range[1, Length[gw150914WF["Time"]], 12];
+    tPts = gw150914WF["Time"][[traceIdx]];
+    hpPts = Transpose[{tPts, gw150914WF["HPlus"][[traceIdx]] * 10^21}];
+    rightGfx = ListLinePlot[
+      hpPts,
+      PlotRange -> {{0, 3.0}, {-1.35, 1.35}},
+      PlotStyle -> Directive[RGBColor[0.40, 0.88, 1.0], AbsoluteThickness[1.3]],
+      Epilog -> {
+        {Directive[RGBColor[1.0, 0.55, 0.25], AbsoluteThickness[1.8]], Line[{{tNow, -1.3}, {tNow, 1.3}}]},
+        Inset[Style["GW150914  (36+29 Msun)", White, 11, Bold, FontFamily -> "Helvetica"], {1.3, 1.12}],
+        Inset[Style["t = " <> ToString[NumberForm[tNow, {3, 2}]] <> " s", RGBColor[1.0, 0.72, 0.35], 10, FontFamily -> "Helvetica"], {1.3, -1.12}]
+      },
+      Frame -> True,
+      FrameStyle -> Directive[GrayLevel[0.7], 9],
+      FrameLabel -> {"Time (s)", "Strain (10^-21)"},
+      Background -> RGBColor[0.03, 0.04, 0.08],
+      ImageSize -> {halfW, imgH},
+      AspectRatio -> imgH / halfW
+    ];
+    ImageAssemble[{{leftImg, Rasterize[rightGfx, RasterSize -> {halfW, imgH}, ImageSize -> {halfW, imgH}]}}]
+  ]
+]];
+
+(* 32. 3D Flamm's Paraboloid Spatial Curvature Funnel (Electric Charge Sweep) *)
+renderSequence["flamm_paraboloid_embedding", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, q, vp, g},
+    q = 0.94 * (0.5 * (1.0 - Cos[phase]));
+    vp = {2.15 * Cos[phase], 2.15 * Sin[phase], 0.95};
+    g = BlackHoleEmbeddingPlot3D[
+      "Type" -> "Flamm",
+      "Mass" -> 1.0,
+      "Charge" -> q,
+      "MaxRadius" -> 10.5,
+      ImageSize -> {imgW, imgH},
+      ViewPoint -> vp
+    ];
+    Rasterize[
+      Show[
+        g,
+        Epilog -> {
+          Inset[Style["Flamm's Paraboloid   q* = " <> ToString[NumberForm[q, {3, 2}]], White, 12, Bold, FontFamily -> "Helvetica"], {imgW / 2, imgH - 18}]
+        }
+      ],
+      RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
+(* 33. Smarr Isometric 3D Kerr Horizon Embedding (Negative Polar Curvature Transition) *)
+renderSequence["kerr_horizon_smarr_embedding", Function[{k, n},
+  Module[{phase = 2.0 * Pi * (k - 1) / n, aStar, vp, g, tagCol},
+    aStar = 0.99 * (0.5 * (1.0 - Cos[phase]));
+    vp = {2.25 * Cos[phase], 2.25 * Sin[phase], 0.85};
+    tagCol = If[aStar > Sqrt[3.0] / 2.0, RGBColor[1.0, 0.42, 0.48], RGBColor[0.45, 0.88, 1.0]];
+    g = BlackHoleEmbeddingPlot3D[
+      "Type" -> "KerrHorizon",
+      "Mass" -> 1.0,
+      "Spin" -> aStar,
+      ImageSize -> {imgW, imgH},
+      ViewPoint -> vp
+    ];
+    Rasterize[
+      Show[
+        g,
+        Epilog -> {
+          Inset[
+            Style[
+              "Smarr Kerr Horizon   a* = " <> ToString[NumberForm[aStar, {3, 2}]] <>
+              If[aStar > Sqrt[3.0] / 2.0, "  (Negative Polar Curvature)", ""],
+              tagCol, 12, Bold, FontFamily -> "Helvetica"
+            ],
+            {imgW / 2, imgH - 18}
+          ]
+        }
+      ],
+      RasterSize -> {imgW, imgH}, ImageSize -> {imgW, imgH}
+    ]
+  ]
+]];
+
 Print["All requested frame sequences rendered successfully."];

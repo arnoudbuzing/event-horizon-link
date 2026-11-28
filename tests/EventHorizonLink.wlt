@@ -1,6 +1,6 @@
 VerificationTest[
   EventHorizonLibraryVersion[],
-  140,
+  150,
   TestID -> "library-version-loads"
 ]
 
@@ -275,4 +275,43 @@ VerificationTest[
   ],
   True,
   TestID -> "tidal-disruption-3d-cloud"
+]
+
+VerificationTest[
+  Module[{wf, aud, plt},
+    wf = BinaryBlackHoleWaveform[36.0, 29.0, "Duration" -> 0.5, "SampleRate" -> 2048];
+    aud = BinaryBlackHoleAudio[36.0, 29.0, "Duration" -> 0.5, "SampleRate" -> 2048];
+    plt = BinaryBlackHoleWaveformPlot[36.0, 29.0, "Duration" -> 0.5, "SampleRate" -> 2048];
+    AssociationQ[wf] &&
+    235.0 < wf["RingdownFrequency"] < 285.0 &&
+    0.64 < wf["FinalSpin"] < 0.72 &&
+    Head[aud] === Audio &&
+    Head[plt] === Column
+  ],
+  True,
+  TestID -> "binary-waveform-audio-and-plot"
+]
+
+VerificationTest[
+  Module[{list, m87},
+    list = BlackHolePreset[];
+    m87 = BlackHolePreset["M87*"];
+    MemberQ[list, "M87*"] && MemberQ[list, "GW150914"] &&
+    AssociationQ[m87] &&
+    QuantityQ[m87["Mass"]] &&
+    QuantityQ[m87["ShadowAngularDiameter"]] &&
+    ListQ[m87["RenderOptions"]]
+  ],
+  True,
+  TestID -> "astrophysical-black-hole-presets"
+]
+
+VerificationTest[
+  Module[{flamm, kerrEmb},
+    flamm = BlackHoleEmbeddingPlot3D["Type" -> "Flamm", "Mass" -> 1.0, "Charge" -> 0.5];
+    kerrEmb = BlackHoleEmbeddingPlot3D["Type" -> "KerrHorizon", "Mass" -> 1.0, "Spin" -> 0.96];
+    Head[flamm] === Graphics3D && Head[kerrEmb] === Graphics3D
+  ],
+  True,
+  TestID -> "curved-space-embeddings-3d"
 ]

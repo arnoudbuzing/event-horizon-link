@@ -37,16 +37,30 @@ VIDEOS=(
   eht_polarization_swirl
   xray_iron_line_profile
   kerr_3d_tidal_disruption
+  gw150914_chirp_merger
+  flamm_paraboloid_embedding
+  kerr_horizon_smarr_embedding
 )
 
 for name in "${VIDEOS[@]}"; do
   echo "Encoding $name.mp4..."
-  ffmpeg -y -loglevel error \
-    -framerate 24 \
-    -i "$FRAMES_ROOT/$name/frame_%04d.png" \
-    -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium \
-    -movflags +faststart \
-    "$OUT_DIR/$name.mp4"
+  if [[ -f "$FRAMES_ROOT/$name/chirp.wav" ]]; then
+    ffmpeg -y -loglevel error \
+      -framerate 24 \
+      -i "$FRAMES_ROOT/$name/frame_%04d.png" \
+      -i "$FRAMES_ROOT/$name/chirp.wav" \
+      -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium \
+      -c:a aac -b:a 128k -shortest \
+      -movflags +faststart \
+      "$OUT_DIR/$name.mp4"
+  else
+    ffmpeg -y -loglevel error \
+      -framerate 24 \
+      -i "$FRAMES_ROOT/$name/frame_%04d.png" \
+      -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium \
+      -movflags +faststart \
+      "$OUT_DIR/$name.mp4"
+  fi
 done
 
 ls -lh "$OUT_DIR"/*.mp4

@@ -53,6 +53,22 @@ TraceTidalDisruption::usage =
 BlackHoleTidalPlot3D::usage =
   "BlackHoleTidalPlot3D[mass, spin, r0, theta0, vr0, vtheta0, vphi0] renders a 3D visualization of a star being tidally stretched around a rotating Kerr black hole and its ergosphere.";
 
+BinaryBlackHoleWaveform::usage =
+  "BinaryBlackHoleWaveform[m1, m2] computes an inspiral-merger-ringdown gravitational-wave strain time series and remnant properties for component masses m1 and m2 (in solar masses).";
+
+BinaryBlackHoleAudio::usage =
+  "BinaryBlackHoleAudio[m1, m2] synthesizes a normalized Audio chirp waveform from a binary black hole merger.";
+
+BinaryBlackHoleWaveformPlot::usage =
+  "BinaryBlackHoleWaveformPlot[m1, m2] plots gravitational-wave polarizations h+(t), hx(t) and instantaneous chirp frequency f(t) for a binary merger.";
+
+BlackHolePreset::usage =
+  "BlackHolePreset[] lists known astrophysical and fictional black hole presets.\n" <>
+  "BlackHolePreset[name] returns physical scales, Quantity-tagged observables, and ready-to-use render options for a named preset.";
+
+BlackHoleEmbeddingPlot3D::usage =
+  "BlackHoleEmbeddingPlot3D[] renders a 3D curved-space Flamm paraboloid or Smarr Kerr horizon isometric embedding diagram.";
+
 BlackHoleRender::usage =
   "BlackHoleRender[] renders a relativistic raytraced Image of a Schwarzschild, rotating Kerr, or charged Kerr-Newman black hole with a glowing Doppler-beamed accretion disk, optional polar jets, free-fall observer frame, 360-degree panoramas, and stereoscopic 3D output.";
 
@@ -292,6 +308,28 @@ $libTraceTidalFn := $libTraceTidalFn =
       "eh_trace_tidal_disruption",
       {Real, Real, Real, Real, Real, Real, Real, Real, Integer, Integer, Integer, Real},
       {Real, 3}
+    ],
+    $Failed
+  ];
+
+$libBinaryWaveformFn := $libBinaryWaveformFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_binary_waveform",
+      {Real, Real, Real, Real, Real, Real},
+      {Real, 2}
+    ],
+    $Failed
+  ];
+
+$libBinaryWaveformMetaFn := $libBinaryWaveformMetaFn =
+  If[StringQ[$libraryPath],
+    LibraryFunctionLoad[
+      $libraryPath,
+      "eh_binary_waveform_meta",
+      {Real, Real, Real, Real, Real, Real},
+      {Real, 1}
     ],
     $Failed
   ];
@@ -945,6 +983,344 @@ BlackHoleTidalPlot3D[mass_?NumericQ, spin_?NumericQ, r0_?NumericQ, theta0_?Numer
       Lighting -> "Neutral"
     ]
   ];
+
+Options[BinaryBlackHoleWaveform] = {
+  "Distance" -> 410.0,
+  "Inclination" -> 30.0,
+  "Duration" -> 1.2,
+  "SampleRate" -> 4096
+};
+
+BinaryBlackHoleWaveform[m1_?NumericQ, m2_?NumericQ, opts : OptionsPattern[]] := Module[
+  {fn = $libBinaryWaveformFn, metaFn = $libBinaryWaveformMetaFn, d, inc, dur, sr, raw, meta},
+  If[fn === $Failed || metaFn === $Failed,
+    Message[EventHorizonLibraryVersion::nolib, $SystemID];
+    Return[$Failed]
+  ];
+  d = N[OptionValue["Distance"]];
+  inc = N[OptionValue["Inclination"]];
+  dur = N[OptionValue["Duration"]];
+  sr = N[OptionValue["SampleRate"]];
+  raw = fn[N[m1], N[m2], d, inc, dur, sr];
+  meta = metaFn[N[m1], N[m2], d, inc, dur, sr];
+  If[!MatrixQ[raw, NumericQ] || !ListQ[meta] || Length[meta] != 6, Return[$Failed]];
+  <|
+    "Time" -> raw[[All, 1]],
+    "HPlus" -> raw[[All, 2]],
+    "HCross" -> raw[[All, 3]],
+    "Frequency" -> raw[[All, 4]],
+    "SampleRate" -> sr,
+    "ChirpMass" -> meta[[1]],
+    "FinalMass" -> meta[[2]],
+    "FinalSpin" -> meta[[3]],
+    "RingdownFrequency" -> meta[[4]],
+    "RingdownDampingTime" -> meta[[5]],
+    "PeakStrain" -> meta[[6]]
+  |>
+];
+
+Options[BinaryBlackHoleAudio] = Join[
+  Options[BinaryBlackHoleWaveform],
+  {
+    "PitchShift" -> 1.0,
+    "Polarization" -> "Plus"
+  }
+];
+
+BinaryBlackHoleAudio[m1_?NumericQ, m2_?NumericQ, opts : OptionsPattern[]] := Module[
+  {wf, pol, samples, peak, pitch, sr},
+  wf = BinaryBlackHoleWaveform[m1, m2, FilterRules[{opts}, Options[BinaryBlackHoleWaveform]]];
+  If[!AssociationQ[wf], Return[$Failed]];
+  pol = OptionValue["Polarization"];
+  samples = If[pol === "Cross", wf["HCross"], wf["HPlus"]];
+  peak = Max[Abs[samples], 10^-30];
+  pitch = N[OptionValue["PitchShift"]];
+  sr = Round[Max[800, Min[96000, wf["SampleRate"] * pitch]]];
+  Audio[0.85 * (samples / peak), SampleRate -> sr]
+];
+
+Options[BinaryBlackHoleWaveformPlot] = Join[
+  Options[BinaryBlackHoleWaveform],
+  {
+    ImageSize -> 580,
+    Background -> RGBColor[0.03, 0.04, 0.08]
+  }
+];
+
+BinaryBlackHoleWaveformPlot[m1_?NumericQ, m2_?NumericQ, opts : OptionsPattern[]] := Module[
+  {wf, t, hp, hx, freq, scale, hpPlot, fPlot, bg, imgW},
+  wf = BinaryBlackHoleWaveform[m1, m2, FilterRules[{opts}, Options[BinaryBlackHoleWaveform]]];
+  If[!AssociationQ[wf], Return[$Failed]];
+  t = wf["Time"];
+  scale = 10^21;
+  hp = Transpose[{t, wf["HPlus"] * scale}];
+  hx = Transpose[{t, wf["HCross"] * scale}];
+  freq = Transpose[{t, wf["Frequency"]}];
+  bg = OptionValue[Background];
+  imgW = OptionValue[ImageSize];
+  hpPlot = ListLinePlot[
+    {hp, hx},
+    PlotStyle -> {
+      Directive[RGBColor[0.40, 0.88, 1.0], AbsoluteThickness[1.5]],
+      Directive[RGBColor[1.0, 0.65, 0.28], Opacity[0.75], AbsoluteThickness[1.1]]
+    },
+    Frame -> True,
+    FrameStyle -> Directive[GrayLevel[0.7], 10],
+    FrameLabel -> {None, "Strain (10^-21)"},
+    PlotLabel -> Style[
+      "Gravitational-Wave Merger (" <> ToString[Round[m1]] <> "+" <> ToString[Round[m2]] <>
+      " Msun, f_QNM = " <> ToString[Round[wf["RingdownFrequency"]]] <> " Hz)",
+      White, 12, Bold
+    ],
+    Background -> bg,
+    ImageSize -> {imgW, Round[0.38 * imgW]},
+    AspectRatio -> 0.35
+  ];
+  fPlot = ListLinePlot[
+    freq,
+    PlotStyle -> Directive[RGBColor[0.65, 0.92, 0.55], AbsoluteThickness[1.6]],
+    Frame -> True,
+    FrameStyle -> Directive[GrayLevel[0.7], 10],
+    FrameLabel -> {"Time (s)", "f_GW (Hz)"},
+    Background -> bg,
+    ImageSize -> {imgW, Round[0.28 * imgW]},
+    AspectRatio -> 0.25
+  ];
+  Column[{hpPlot, fPlot}, Spacings -> 0.2, Background -> bg]
+];
+
+$blackHoleCatalog = <|
+  "M87*" -> <|
+    "MassSolar" -> 6.5 * 10^9,
+    "DistanceMeters" -> 16.8 * 3.0856775814913673 * 10^22,
+    "DistanceQuantity" -> Quantity[16.8, "Megaparsecs"],
+    "Spin" -> 0.90,
+    "Inclination" -> 73.0,
+    "Jets" -> 1.4,
+    "Description" -> "Supermassive black hole at the core of elliptical galaxy M87 (EHT 2019 target)."
+  |>,
+  "SagittariusA*" -> <|
+    "MassSolar" -> 4.154 * 10^6,
+    "DistanceMeters" -> 8178.0 * 3.0856775814913673 * 10^16,
+    "DistanceQuantity" -> Quantity[8.178, "Kiloparsecs"],
+    "Spin" -> 0.70,
+    "Inclination" -> 62.0,
+    "Jets" -> 0.0,
+    "Description" -> "Supermassive black hole at the Galactic Center of the Milky Way (EHT 2022 target)."
+  |>,
+  "CygnusX1" -> <|
+    "MassSolar" -> 21.2,
+    "DistanceMeters" -> 2220.0 * 3.0856775814913673 * 10^16,
+    "DistanceQuantity" -> Quantity[2.22, "Kiloparsecs"],
+    "Spin" -> 0.98,
+    "Inclination" -> 27.5,
+    "Jets" -> 0.9,
+    "Description" -> "Fast-spinning stellar-mass X-ray binary black hole in Cygnus."
+  |>,
+  "GW150914" -> <|
+    "MassSolar" -> 61.9,
+    "DistanceMeters" -> 410.0 * 3.0856775814913673 * 10^22,
+    "DistanceQuantity" -> Quantity[410.0, "Megaparsecs"],
+    "Spin" -> 0.686,
+    "Inclination" -> 30.0,
+    "Jets" -> 0.0,
+    "Description" -> "First directly detected binary black hole merger remnant (LIGO, September 14, 2015)."
+  |>,
+  "TON618" -> <|
+    "MassSolar" -> 4.0 * 10^10,
+    "DistanceMeters" -> 5.6 * 10^9 * 3.0856775814913673 * 10^16,
+    "DistanceQuantity" -> Quantity[5.6, "Gigaparsecs"],
+    "Spin" -> 0.92,
+    "Inclination" -> 22.0,
+    "Jets" -> 1.8,
+    "Description" -> "Hyperluminous quasar hosting one of the most massive black holes known."
+  |>,
+  "Gargantua" -> <|
+    "MassSolar" -> 1.0 * 10^8,
+    "DistanceMeters" -> 1.0 * 3.0856775814913673 * 10^22,
+    "DistanceQuantity" -> Quantity[100.0, "Megaparsecs"],
+    "Spin" -> 0.998,
+    "Inclination" -> 4.5,
+    "Jets" -> 0.0,
+    "Description" -> "Near-extremal spinning supermassive black hole (a* = 0.998) viewed nearly edge-on."
+  |>
+|>;
+
+BlackHolePreset[] := Keys[$blackHoleCatalog];
+
+BlackHolePreset[name_String] := Module[
+  {canon, entry, gsi = 6.67430*^-11, csi = 2.99792458*^8, msun = 1.98847*^30, hbar = 1.054571817*^-34, kb = 1.380649*^-23, mSol, aStar, rGm, props, rPlus, rISCO, shadowMicroAs, periodSec, tHawking, periodQty},
+  canon = Replace[name, {"SgrA*" -> "SagittariusA*", "CygX1" -> "CygnusX1"}];
+  If[!KeyExistsQ[$blackHoleCatalog, canon], Return[$Failed]];
+  entry = $blackHoleCatalog[canon];
+  mSol = entry["MassSolar"];
+  aStar = entry["Spin"];
+  rGm = gsi * mSol * msun / csi^2;
+  props = BlackHoleProperties[1.0, aStar];
+  rPlus = props["OuterHorizon"] * rGm;
+  rISCO = props["ProgradeISCO"] * rGm;
+  shadowMicroAs = (2.0 * props["CriticalImpactParameter"] * rGm / entry["DistanceMeters"]) * (180.0 * 3600.0 * 10^6 / Pi);
+  periodSec = 2.0 * Pi * (rGm / csi) * (props["ProgradeISCO"]^(3/2) + aStar);
+  tHawking = ((hbar * csi^3) / (8.0 * Pi * gsi * (mSol * msun) * kb)) *
+    ((2.0 * Sqrt[Max[0.0, 1.0 - aStar^2]]) / (1.0 + Sqrt[Max[0.0, 1.0 - aStar^2]]));
+  periodQty = Which[
+    periodSec > 86400.0, Quantity[periodSec / 86400.0, "Days"],
+    periodSec > 3600.0, Quantity[periodSec / 3600.0, "Hours"],
+    True, Quantity[periodSec, "Seconds"]
+  ];
+  <|
+    "Name" -> canon,
+    "Description" -> entry["Description"],
+    "Mass" -> Quantity[mSol, "SolarMass"],
+    "Distance" -> entry["DistanceQuantity"],
+    "Spin" -> aStar,
+    "SchwarzschildRadius" -> Quantity[2.0 * rGm / 1000.0, "Kilometers"],
+    "OuterHorizonRadius" -> Quantity[rPlus / 1000.0, "Kilometers"],
+    "ISCORadius" -> Quantity[rISCO / 1000.0, "Kilometers"],
+    "ISCOOrbitalPeriod" -> periodQty,
+    "ShadowAngularDiameter" -> Quantity[shadowMicroAs, "Microarcseconds"],
+    "HawkingTemperature" -> Quantity[tHawking, "Kelvins"],
+    "RenderOptions" -> {
+      "Spin" -> aStar,
+      "Inclination" -> entry["Inclination"],
+      "Jets" -> entry["Jets"],
+      "CameraDistance" -> 18.0
+    }
+  |>
+];
+
+BlackHolePreset[name_String, prop_String] := Lookup[BlackHolePreset[name], prop, Missing["KeyAbsent", prop]];
+
+Options[BlackHoleEmbeddingPlot3D] = {
+  "Type" -> "Flamm",
+  "Mass" -> 1.0,
+  "Spin" -> 0.0,
+  "Charge" -> 0.0,
+  "MaxRadius" -> 12.0,
+  ImageSize -> 560,
+  ViewPoint -> {2.2, -2.0, 1.1},
+  Background -> RGBColor[0.03, 0.04, 0.08]
+};
+
+BlackHoleEmbeddingPlot3D[opts : OptionsPattern[]] := Module[
+  {type, m, aStar, qStar, rMax, props, rPlus, rPh, rISCO, a, zFun, zR, surf, ring, nMu, dMu, mus, rhos, drho, zs, dz2, polys, kVal, normK, colorAt},
+  type = OptionValue["Type"];
+  m = N[OptionValue["Mass"]];
+  aStar = N[OptionValue["Spin"]];
+  qStar = N[OptionValue["Charge"]];
+  rMax = N[OptionValue["MaxRadius"]];
+  props = BlackHoleProperties[m, aStar, qStar];
+  If[!AssociationQ[props], Return[$Failed]];
+  rPlus = props["OuterHorizon"];
+  rPh = props["ProgradePhotonOrbit"];
+  rISCO = props["ProgradeISCO"];
+
+  If[type === "KerrHorizon",
+    a = aStar * m;
+    nMu = 44;
+    dMu = 1.98 / (2 * nMu);
+    mus = Range[0.0, 0.99, dMu];
+    rhos = ((rPlus^2 + a^2) / Sqrt[rPlus^2 + a^2 * mus^2]) * Sqrt[1.0 - mus^2];
+    zs = ConstantArray[0.0, Length[mus]];
+    Do[
+      drho = (rhos[[i]] - rhos[[i - 1]]) / dMu;
+      dz2 = Max[0.0, ((rPlus^2 + a^2 * mus[[i]]^2) / (1.0 - mus[[i]]^2)) - drho^2];
+      zs[[i]] = zs[[i - 1]] + dMu * Sqrt[dz2],
+      {i, 2, Length[mus]}
+    ];
+    mus = Join[Reverse[-mus[[2 ;; All]]], mus];
+    rhos = Join[Reverse[rhos[[2 ;; All]]], rhos];
+    zs = Join[Reverse[-zs[[2 ;; All]]], zs];
+    kVal[mu_] := ((rPlus^2 + a^2) * (rPlus^2 - 3.0 * a^2 * mu^2)) / (rPlus^2 + a^2 * mu^2)^3;
+    colorAt[mu_] := With[{k = kVal[mu] * m^2},
+      If[k < 0.0,
+        Blend[{RGBColor[0.95, 0.22, 0.35], RGBColor[1.0, 0.55, 0.30]}, Clip[1.0 + k / 0.35, {0.0, 1.0}]],
+        Blend[{RGBColor[1.0, 0.55, 0.30], RGBColor[0.38, 0.80, 1.0]}, Clip[k / 0.35, {0.0, 1.0}]]
+      ]
+    ];
+    With[{nPhi = 48, dPhi = 2.0 * Pi / 48},
+      polys = Table[
+        With[{p0 = (j - 1) * dPhi, p1 = j * dPhi, c = colorAt[0.5 * (mus[[i]] + mus[[i + 1]])]},
+          {
+            EdgeForm[Directive[GrayLevel[0.12, 0.35]]],
+            c,
+            Polygon[{
+              {rhos[[i]] * Cos[p0], rhos[[i]] * Sin[p0], zs[[i]]},
+              {rhos[[i]] * Cos[p1], rhos[[i]] * Sin[p1], zs[[i]]},
+              {rhos[[i + 1]] * Cos[p1], rhos[[i + 1]] * Sin[p1], zs[[i + 1]]},
+              {rhos[[i + 1]] * Cos[p0], rhos[[i + 1]] * Sin[p0], zs[[i + 1]]}
+            }]
+          }
+        ],
+        {i, 1, Length[mus] - 1}, {j, 1, nPhi}
+      ]
+    ];
+    Return[
+      Graphics3D[
+        {
+          polys,
+          {Directive[RGBColor[0.95, 0.78, 0.35], Opacity[0.65], AbsoluteThickness[1.4]], Line[{{0, 0, -2.2 * m}, {0, 0, 2.2 * m}}]}
+        },
+        Boxed -> False, Axes -> False,
+        PlotRange -> {{-2.6 * m, 2.6 * m}, {-2.6 * m, 2.6 * m}, {-2.3 * m, 2.3 * m}},
+        Background -> OptionValue[Background],
+        ViewPoint -> OptionValue[ViewPoint],
+        ImageSize -> OptionValue[ImageSize],
+        Lighting -> "Neutral"
+      ]
+    ]
+  ];
+
+  (* Flamm's paraboloid for Schwarzschild or charged Reissner-Nordstrom using singularity-free u = Sqrt[r - rPlus] *)
+  Module[{nr = 44, q2 = (qStar * m)^2, rMinus = props["InnerHorizon"], uMax, us, integrand, zVals, rs, zMax, nPhi = 48, dPhi, zAtR},
+    uMax = Sqrt[Max[0.01, rMax - rPlus]];
+    us = Range[0.0, uMax, uMax / (nr - 1)];
+    rs = rPlus + us^2;
+    integrand[u_] := With[{rp = rPlus + u^2},
+      2.0 * Sqrt[Max[0.0, 2.0 * m * rp - q2] / Max[10^-9, rp - rMinus]]
+    ];
+    zVals = ConstantArray[0.0, nr];
+    Do[
+      zVals[[i]] = zVals[[i - 1]] + 0.5 * (us[[i]] - us[[i - 1]]) * (integrand[us[[i - 1]]] + integrand[us[[i]]]),
+      {i, 2, nr}
+    ];
+    zAtR = Interpolation[Transpose[{rs, zVals}], InterpolationOrder -> 1];
+    zMax = Max[zVals, 1.0];
+    dPhi = 2.0 * Pi / nPhi;
+    polys = Table[
+      With[{p0 = (j - 1) * dPhi, p1 = j * dPhi, col = Blend[{RGBColor[1.0, 0.45, 0.18], RGBColor[0.32, 0.78, 1.0]}, (i - 1) / (nr - 1)]},
+        {
+          EdgeForm[Directive[GrayLevel[0.15, 0.3]]],
+          col,
+          Polygon[{
+            {rs[[i]] * Cos[p0], rs[[i]] * Sin[p0], zVals[[i]]},
+            {rs[[i]] * Cos[p1], rs[[i]] * Sin[p1], zVals[[i]]},
+            {rs[[i + 1]] * Cos[p1], rs[[i + 1]] * Sin[p1], zVals[[i + 1]]},
+            {rs[[i + 1]] * Cos[p0], rs[[i + 1]] * Sin[p0], zVals[[i + 1]]}
+          }]
+        }
+      ],
+      {i, 1, nr - 1}, {j, 1, nPhi}
+    ];
+    ring[r_, col_] := With[{z = zAtR[Clip[r, {First[rs], Last[rs]}]] + 0.03 * m},
+      {Directive[col, AbsoluteThickness[2.0]], Line[Table[{r * Cos[ph], r * Sin[ph], z}, {ph, 0, 2 * Pi, 2 * Pi / 72}]]}
+    ];
+    Graphics3D[
+      {
+        polys,
+        ring[rPlus, White],
+        If[rPh <= rMax, ring[rPh, RGBColor[1.0, 0.85, 0.30]], {}],
+        If[rISCO <= rMax, ring[rISCO, RGBColor[1.0, 0.48, 0.25]], {}]
+      },
+      Boxed -> False, Axes -> False,
+      PlotRange -> {{-rMax, rMax}, {-rMax, rMax}, {0, zMax * 1.15}},
+      Background -> OptionValue[Background],
+      ViewPoint -> OptionValue[ViewPoint],
+      ImageSize -> OptionValue[ImageSize],
+      Lighting -> "Neutral"
+    ]
+  ]
+];
 
 End[];
 

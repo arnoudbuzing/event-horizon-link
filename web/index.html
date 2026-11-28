@@ -1020,6 +1020,64 @@ BlackHoleRender["Spin" -&gt; 0.95, "RenderMode" -&gt; "WindingNumber"]</pre>
           </details>
         </div>
       </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/gw150914_chirp_merger.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Gravitational Waves &middot; With Audio</span>
+          <h2>31. GW150914 Merger Chirp &amp; Ringdown</h2>
+          <p>
+            Coalescence of a 36 + 29 M<sub>&odot;</sub> binary black hole paired with its post-Newtonian inspiral, merger, and Kerr quasinormal-mode ringdown waveform. <em>Unmute the player controls to hear the synthesized chirp audio.</em>
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BinaryBlackHoleWaveformPlot[36.0, 29.0]
+BinaryBlackHoleAudio[36.0, 29.0]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/flamm_paraboloid_embedding.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Spatial Curvature 3D</span>
+          <h2>32. Flamm&rsquo;s Paraboloid Equatorial Embedding</h2>
+          <p>
+            Isometric 3D embedding of an equatorial Schwarzschild and Reissner&ndash;Nordstr&ouml;m spatial slice as electric charge q* sweeps from 0 to 0.94, highlighting the event horizon throat, photon sphere, and ISCO.
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleEmbeddingPlot3D[
+  "Type" -&gt; "Flamm",
+  "Charge" -&gt; q
+]</pre>
+          </details>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="video-wrap">
+          <video src="videos/kerr_horizon_smarr_embedding.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+        <div class="card-body">
+          <span class="card-tag">Differential Geometry 3D</span>
+          <h2>33. Smarr Kerr Horizon &amp; Negative Polar Curvature</h2>
+          <p>
+            As spin surpasses a* = &radic;3/2 &asymp; 0.866, the spinning event horizon flattens so dramatically that Gaussian curvature turns negative at the poles (shown in crimson).
+          </p>
+          <details>
+            <summary>Wolfram Language code</summary>
+            <pre>BlackHoleEmbeddingPlot3D[
+  "Type" -&gt; "KerrHorizon",
+  "Spin" -&gt; 0.98
+]</pre>
+          </details>
+        </div>
+      </article>
     </div>
   </main>
 

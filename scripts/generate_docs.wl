@@ -704,6 +704,110 @@ buildSymbolNotebook[<|
   "SeeAlso" -> {"TraceTidalDisruption", "BlackHoleOrbitPlot3D", "TraceKerrOrbit"}
 |>];
 
+(* 18. BinaryBlackHoleWaveform *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BinaryBlackHoleWaveform",
+  "Usage" -> {
+    {
+      RowBox[{"BinaryBlackHoleWaveform", "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+      "computes an inspiral-merger-ringdown gravitational-wave strain time series and remnant properties for component masses in solar masses."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Returns an Association containing Time, HPlus, HCross, Frequency, ChirpMass, FinalMass, FinalSpin, RingdownFrequency, RingdownDampingTime, and PeakStrain."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Compute GW150914 remnant spin and ringdown frequency:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "KeyTake[BinaryBlackHoleWaveform[36.0, 29.0], {\"FinalMass\", \"FinalSpin\", \"RingdownFrequency\"}]"}
+    }],
+  "SeeAlso" -> {"BinaryBlackHoleAudio", "BinaryBlackHoleWaveformPlot", "BinaryBlackHoleRender"}
+|>];
+
+(* 19. BinaryBlackHoleAudio *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BinaryBlackHoleAudio",
+  "Usage" -> {
+    {
+      RowBox[{"BinaryBlackHoleAudio", "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+      {"synthesizes a playable Wolfram ", inline[sysLink["Audio"]], " chirp waveform from a binary black hole merger."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Accepts all options of ", inline[pacLink["BinaryBlackHoleWaveform"]], " plus PitchShift and Polarization."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Generate a playable audio chirp for a 36 + 29 solar mass merger:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BinaryBlackHoleAudio[36.0, 29.0, \"Duration\" -> 1.0]"}
+    }],
+  "SeeAlso" -> {"BinaryBlackHoleWaveform", "BinaryBlackHoleWaveformPlot", "sys:Audio"}
+|>];
+
+(* 20. BinaryBlackHoleWaveformPlot *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BinaryBlackHoleWaveformPlot",
+  "Usage" -> {
+    {
+      RowBox[{"BinaryBlackHoleWaveformPlot", "[", RowBox[{SubscriptBox[ti["m"], "1"], ",", " ", SubscriptBox[ti["m"], "2"]}], "]"}],
+      "plots gravitational-wave strain polarizations h+(t), hx(t) and instantaneous chirp frequency f(t)."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Displays the characteristic inspiral chirp, peak merger amplitude, and damped quasinormal-mode ringdown."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Plot the gravitational-wave strain and chirp frequency of GW150914:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BinaryBlackHoleWaveformPlot[36.0, 29.0, ImageSize -> 440]"}
+    }],
+  "SeeAlso" -> {"BinaryBlackHoleWaveform", "BinaryBlackHoleAudio", "BinaryBlackHoleRender"}
+|>];
+
+(* 21. BlackHolePreset *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHolePreset",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHolePreset", "[", "]"}],
+      "lists available astrophysical and benchmark black hole presets."
+    },
+    {
+      RowBox[{"BlackHolePreset", "[", ti["name"], "]"}],
+      {"returns ", inline[sysLink["Quantity"]], "-tagged physical scales and recommended render options for the named black hole."}
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Includes M87*, SagittariusA*, CygnusX1, GW150914, TON618, and Gargantua."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Inspect physical observables for M87*:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHolePreset[\"M87*\"]"}
+    }],
+  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleRender"}
+|>];
+
+(* 22. BlackHoleEmbeddingPlot3D *)
+buildSymbolNotebook[<|
+  "Symbol" -> "BlackHoleEmbeddingPlot3D",
+  "Usage" -> {
+    {
+      RowBox[{"BlackHoleEmbeddingPlot3D", "[", "]"}],
+      "renders a 3D curved-space Flamm paraboloid or Smarr Kerr horizon isometric embedding diagram."
+    }
+  },
+  "Notes" -> {
+    makeNoteCell[{"Set \"Type\" -> \"Flamm\" for equatorial spatial slices (with optional charge) or \"Type\" -> \"KerrHorizon\" for Smarr's horizon surface colored by Gaussian curvature."}]
+  },
+  "Examples" -> makeExampleCells[{
+      {"Text", {"Render Smarr's Kerr horizon showing negative polar curvature at a* = 0.97:"}},
+      {"Code", "Needs[\"ArnoudBuzing`EventHorizonLink`\"]"},
+      {"Code", "BlackHoleEmbeddingPlot3D[\"Type\" -> \"KerrHorizon\", \"Spin\" -> 0.97, ImageSize -> 360]"}
+    }],
+  "SeeAlso" -> {"BlackHoleProperties", "BlackHoleOrbitPlot3D", "BlackHoleRender"}
+|>];
+
 (* Guide page: Guides/EventHorizonLink.nb *)
 guideURI = pacletName <> "/guide/" <> pacletShort;
 guideNB = Notebook[
@@ -781,6 +885,22 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["BlackHoleTidalPlot3D"]], "InlineGuideFunction"],
                     " \[LongDash] visualize 3D stellar tidal disruption and spaghettification around a Kerr black hole"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BinaryBlackHoleWaveformPlot"]], "InlineGuideFunction"],
+                    " \[LongDash] plot gravitational-wave chirp strain and instantaneous frequency"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHoleEmbeddingPlot3D"]], "InlineGuideFunction"],
+                    " \[LongDash] render 3D Flamm paraboloid and Smarr Kerr horizon embeddings"
                   }],
                   "GuideText",
                   CellID -> nextID[]
@@ -869,6 +989,30 @@ guideNB = Notebook[
                   TextData[{
                     Cell[BoxData[pacLink["TraceTidalDisruption"]], "InlineGuideFunction"],
                     " \[LongDash] integrate 3D stellar particle clouds undergoing Kerr tidal disruption"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BinaryBlackHoleWaveform"]], "InlineGuideFunction"],
+                    " \[LongDash] compute binary black hole inspiral, merger, and QNM ringdown waveforms"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BinaryBlackHoleAudio"]], "InlineGuideFunction"],
+                    " \[LongDash] synthesize audible gravitational-wave chirp sounds"
+                  }],
+                  "GuideText",
+                  CellID -> nextID[]
+                ],
+                Cell[
+                  TextData[{
+                    Cell[BoxData[pacLink["BlackHolePreset"]], "InlineGuideFunction"],
+                    " \[LongDash] retrieve Quantity-tagged physical scales for M87*, Sagittarius A*, GW150914, and more"
                   }],
                   "GuideText",
                   CellID -> nextID[]
